@@ -7,6 +7,7 @@
 """Tests for archivebot scripts."""
 from __future__ import annotations
 
+import re
 import unittest
 from contextlib import suppress
 from datetime import datetime
@@ -16,7 +17,7 @@ from unittest.mock import Mock, patch
 import pywikibot
 from pywikibot import config
 from pywikibot.exceptions import Error
-from pywikibot.textlib import TimeStripper, extract_templates_and_params
+from pywikibot.textlib import TimeStripper
 from scripts import archivebot
 from tests import unittest_print
 from tests.aspects import TestCase
@@ -207,11 +208,15 @@ class TestArchiveBotConfigSpelling(TestCase):
                 archiver = object.__new__(archivebot.PageArchiver)
                 archiver.site = self.site
                 archiver.tpl = pywikibot.Page(self.site, title)
-                archiver.page = Mock(
-                    header=header,
-                    raw_extracted_templates=extract_templates_and_params(
-                        header, strip=True),
-                )
+                archiver.timestripper = Mock()
+                archiver.page = archivebot.DiscussionPage(
+                    pywikibot.Page(self.site, 'Talk:Test'), archiver)
+                archiver.page.text = header
+                archiver.page.header = header
+                archiver.page.footer = ''
+                archiver.page._root = archivebot._DiscussionGroup()
+                archiver.page.botMayEdit = Mock(return_value=True)
+                archiver.page.update = Mock()
                 archiver.attributes = {}
                 archiver.load_config()
                 archiver.set_attr('counter', '2')
@@ -238,6 +243,478 @@ class TestArchiveBotConfigSpelling(TestCase):
         self.assertIsNotNone(pattern.fullmatch('user:miszaBot/config'))
         self.assertIsNone(pattern.fullmatch('User:Miszabot/config'))
         self.assertIsNone(pattern.fullmatch('MiszaBot/config'))
+
+
+class TestArchiveBotLevelConfig(TestCase):
+
+    """Test the archive template level parameter."""
+
+    net = False
+
+    @staticmethod
+    def _archiver() -> archivebot.PageArchiver:
+        """Return an uninitialized archiver suitable for config tests."""
+        archiver = object.__new__(archivebot.PageArchiver)
+        archiver.attributes = {
+            'archive': ['Talk:Example/Archive', True],
+            'algo': ['old(24h)', True],
+            'level': ['2', False],
+        }
+        archiver.maxsize = 1_000_000
+        archiver.tpl = Mock()
+        archiver.tpl.namespace.return_value = 10
+        archiver.tpl.title.return_value = 'Config'
+        return archiver
+
+    def test_valid_levels(self) -> None:
+        """Test accepting every MediaWiki heading level."""
+        for level in range(1, 7):
+            with self.subTest(level=level):
+                archiver = self._archiver()
+                archiver.set_attr('level', str(level))
+                self.assertEqual(archiver.get_attr('level'), str(level))
+
+    def test_invalid_levels(self) -> None:
+        """Test rejecting malformed and out-of-range levels."""
+        for level in ('', '0', '7', '2.5', 'three', None):
+            with self.subTest(level=level):
+                with self.assertRaisesRegex(
+                        archivebot.MalformedConfigError,
+                        'expected an integer from 1 to 6'):
+                    self._archiver().set_attr('level', level)
+
+    def test_explicit_level_is_rewritten(self) -> None:
+        """Test preserving an explicit level in rewritten config."""
+        archiver = self._archiver()
+        archiver.set_attr('level', '4')
+        self.assertIn('|level = 4', archiver.attr2text())
+
+    def test_default_level_is_not_added(self) -> None:
+        """Test omitting the implicit default from rewritten config."""
+        self.assertNotIn('|level', self._archiver().attr2text())
+
+    def test_thread_config_is_rejected_before_analysis(self) -> None:
+        """Test rejecting a config unavailable outside target threads."""
+        archiver = self._archiver()
+        archiver.page = Mock()
+        archiver.page.botMayEdit.return_value = True
+        archiver.page.has_nonthread_text.return_value = False
+        archiver.analyze_page = Mock()
+        with patch.object(archivebot, 'template_title_regex',
+                          return_value=re.compile('Config')):
+            with self.assertRaisesRegex(
+                    archivebot.MalformedConfigError,
+                    'outside an archivable thread'):
+                archiver.run()
+        archiver.analyze_page.assert_not_called()
+
+    def test_minthreadstoarchive_uses_total_count(self) -> None:
+        """Test applying the minimum to the total selected-level count."""
+        archiver = self._archiver()
+        archiver.attributes['minthreadstoarchive'] = ['2', True]
+        archiver.page = Mock()
+        archiver.page.botMayEdit.return_value = True
+        archiver.page.has_nonthread_text.return_value = True
+        archiver.archived_threads = 1
+        archiver.info = Mock()
+        archiver.analyze_page = Mock(
+            return_value={('duration', 'one day')})
+        with patch.object(archivebot, 'template_title_regex',
+                          return_value=re.compile('Config')):
+            archiver.run()
+        archiver.page.replace_nonthread_text.assert_not_called()
+
+
+class TestDiscussionPageLevels(TestCase):
+
+    """Test hierarchy-aware discussion page parsing and serialization."""
+
+    family = 'wikipedia'
+    code = 'en'
+    dry = True
+
+    timestamps = {
+        '[0]': datetime(2020, 1, 1),
+        '[1]': datetime(2021, 1, 1),
+        '[2]': datetime(2022, 1, 1),
+        '[3]': datetime(2023, 1, 1),
+    }
+
+    def _timestamp(self, line: str) -> datetime | None:
+        """Return the deterministic timestamp embedded in *line*."""
+        return next((timestamp for marker, timestamp in self.timestamps.items()
+                     if marker in line), None)
+
+    def _load_page(
+        self,
+        text: str,
+        level: int | None = 3,
+        *,
+        keep: bool = False,
+        title: str = 'Talk:Archivebot level test',
+    ) -> archivebot.DiscussionPage:
+        """Parse *text* with a dry site and deterministic timestamps."""
+        timestripper = SimpleNamespace(
+            site=self.site,
+            timestripper=self._timestamp,
+        )
+        attributes = {}
+        if level is not None:
+            attributes['level'] = [str(level), True]
+
+        def get_attr(name, default=''):
+            return attributes.get(name, [default])[0]
+
+        archiver = SimpleNamespace(
+            attributes=attributes,
+            get_attr=get_attr,
+            info=Mock(),
+            maxsize=1_000_000,
+            timestripper=timestripper,
+        )
+        source = pywikibot.Page(self.site, title)
+        page = archivebot.DiscussionPage(source, archiver, keep=keep)
+        with patch.object(page, 'get', return_value=text):
+            page.load_page()
+        return page
+
+    def test_default_and_explicit_levels(self) -> None:
+        """Test default level 2 and explicit levels 1 through 6."""
+        page = self._load_page('Lead\n== Default ==\nBody [1]', None)
+        self.assertEqual([thread.title for thread in page.threads],
+                         ['Default'])
+        self.assertEqual(page.threads[0].level, 2)
+
+        for level in range(1, 7):
+            marker = '=' * level
+            text = f'Lead\n{marker} Topic {marker}\nBody [1]'
+            with self.subTest(level=level):
+                page = self._load_page(text, level)
+                self.assertEqual([thread.title for thread in page.threads],
+                                 ['Topic'])
+                self.assertStartsWith(page.threads[0].to_text(),
+                                      f'{marker} Topic {marker}')
+
+    def test_level_two_size_is_compatible(self) -> None:
+        """Test level-2 size and higher-level marker accounting."""
+        page = self._load_page(
+            '== Topic ==\nBody\n=== Detail ===\nNested body', 2)
+        thread = page.threads[0]
+        self.assertIn('=== Detail ===', thread.content)
+        self.assertEqual(thread.size(),
+                         len(b'Topic')
+                         + len(thread.content.encode()) + 12)
+        thread.level = 5
+        self.assertEqual(thread.size(),
+                         len(b'Topic')
+                         + len(thread.content.encode()) + 18)
+
+    def test_archive_size_checks_are_compatible(self) -> None:
+        """Test byte and thread archive-size limits offline."""
+        page = self._load_page(
+            '== Parent ==\n'
+            '=== First ===\nReply [1]\n'
+            '=== Second ===\nReply [2]'
+        )
+        with patch.object(page, 'exists', return_value=True):
+            size = page.size()
+            self.assertFalse(page.is_full((size + 1, 'B')))
+            page.full = False
+            self.assertTrue(page.is_full((size, 'B')))
+            page.full = False
+            self.assertFalse(page.is_full((3, 'T')))
+            page.full = False
+            self.assertTrue(page.is_full((2, 'T')))
+
+    def test_hierarchy_and_source_serialization(self) -> None:
+        """Test parent paths, nested content, prose, and footer handling."""
+        text = (
+            'Page header\n\n'
+            '== Parent A ==\n'
+            'Parent A introduction.\n'
+            '=== Same child ===\n'
+            'Opening [1]\n'
+            '==== Nested detail ====\n'
+            'Newest reply [3]\n'
+            '===== Deeper detail =====\n'
+            'Still part of the thread.\n'
+            '=== Remove me ===\n'
+            'Old reply [0]\n'
+            '== Parent B ==\n'
+            'Parent B introduction.\n'
+            '=== Same child ===\n'
+            'Other reply [2]\n'
+            '== Archived parent ==\n'
+            'Archived parent introduction.\n'
+            '=== Remove only child ===\n'
+            'Old reply [0]\n'
+            '== Empty parent ==\n'
+            'No target threads here.\n'
+            '[[Category:Archivebot tests]]\n'
+        )
+        page = self._load_page(text)
+        self.assertEqual([thread.title for thread in page.threads],
+                         ['Same child', 'Remove me', 'Same child',
+                          'Remove only child'])
+        self.assertEqual(
+            page.threads[0].parent_path, ((2, 'Parent A'),))
+        self.assertEqual(
+            page.threads[2].parent_path, ((2, 'Parent B'),))
+        self.assertIn('==== Nested detail ====', page.threads[0].content)
+        self.assertIn('===== Deeper detail =====', page.threads[0].content)
+        self.assertEqual(page.threads[0].timestamp, self.timestamps['[3]'])
+
+        page.threads = [page.threads[0], page.threads[2]]
+        result = page._compose_text()
+        self.assertNotIn('=== Remove me ===', result)
+        self.assertNotIn('=== Remove only child ===', result)
+        self.assertIn('== Parent A ==', result)
+        self.assertIn('Parent A introduction.', result)
+        self.assertIn('== Archived parent ==', result)
+        self.assertIn('Archived parent introduction.', result)
+        self.assertIn('== Empty parent ==', result)
+        self.assertIn('No target threads here.', result)
+        self.assertEndsWith(result, '[[Category:Archivebot tests]]\n')
+
+    def test_orphan_deeper_heading_is_preserved(self) -> None:
+        """Test retaining deep material which has no target-level owner."""
+        page = self._load_page(
+            'Header\n==== Standalone detail ====\nText\n'
+            '=== Thread ===\nBody [1]',
+        )
+        self.assertIn('==== Standalone detail ====', page._compose_text())
+
+    def test_parent_scoped_timestamps_and_keep(self) -> None:
+        """Test unsigned propagation and keep within parent groups only."""
+        text = (
+            '== Parent A ==\n'
+            '=== Unsigned ===\nNo timestamp\n'
+            '=== Newer ===\nReply [2]\n'
+            '=== Older ===\nReply [1]\n'
+            '== Parent B ==\n'
+            '=== Independent ===\nReply [0]\n'
+        )
+        page = self._load_page(text, keep=True)
+        unsigned, newer, older, independent = page.threads
+        self.assertEqual(unsigned.timestamp, self.timestamps['[2]'])
+        self.assertEqual(newer.timestamp, self.timestamps['[2]'])
+        self.assertEqual(older.timestamp, self.timestamps['[2]'])
+        self.assertEqual(independent.timestamp, self.timestamps['[0]'])
+
+    def test_sort_is_parent_scoped_and_unsigned_last(self) -> None:
+        """Test sorting siblings while retaining parent order."""
+        text = (
+            '== Parent A ==\n'
+            '=== Late ===\nReply [3]\n'
+            '=== Early ===\nReply [1]\n'
+            '=== Unsigned ===\nNo timestamp\n'
+            '== Parent B ==\n'
+            '=== B late ===\nReply [2]\n'
+            '=== B early ===\nReply [0]\n'
+        )
+        page = self._load_page(text)
+        selected = set(page.threads)
+        page._sort_group_threads(page._root, selected)
+        titles = [thread.title for thread in page._iter_threads(page._root)]
+        self.assertEqual(titles,
+                         ['Early', 'Late', 'Unsigned', 'B early', 'B late'])
+
+    def test_config_is_rewritten_only_outside_threads(self) -> None:
+        """Test accepting parent config and ignoring thread config."""
+        pattern = re.compile(r'\{\{Config\n.*?\n\}\}', re.DOTALL)
+        parent_page = self._load_page(
+            '== Parent ==\n'
+            '{{Config\n|level = 3\n}}\n'
+            '=== Thread ===\nBody [1]'
+        )
+        self.assertTrue(parent_page.has_nonthread_text(pattern))
+        self.assertEqual(parent_page.replace_nonthread_text(
+            pattern, '{{Config\n|level = 3\n|counter = 2\n}}'), 1)
+        self.assertIn('|counter = 2', parent_page._compose_text())
+
+        thread_page = self._load_page(
+            '== Parent ==\n'
+            '=== Thread ===\n'
+            '{{Config\n|level = 3\n}}\nBody [1]'
+        )
+        self.assertFalse(thread_page.has_nonthread_text(pattern))
+        self.assertEqual(thread_page.replace_nonthread_text(
+            pattern, 'replacement'), 0)
+
+        root_page = self._load_page(
+            '==== Standalone detail ====\n'
+            '{{Config\n|level = 3\n}}\n'
+            '=== Thread ===\nBody [1]'
+        )
+        self.assertTrue(root_page.has_nonthread_text(pattern))
+        self.assertEqual(root_page.replace_nonthread_text(
+            pattern, '{{Config\n|level = 3\n|counter = 2\n}}'), 1)
+        self.assertIn('|counter = 2', root_page._compose_text())
+
+    def test_archive_reuses_last_duplicate_parent(self) -> None:
+        """Test appending below the last complete duplicate path."""
+        source = self._load_page(
+            '== Topic ==\n=== Moved ===\nReply [1]',
+            title='Talk:Archivebot source',
+        )
+        archive = self._load_page(
+            'Archive header\n'
+            '== Topic ==\n=== First ===\nReply [0]\n'
+            '== Other ==\n=== Other thread ===\nReply [0]\n'
+            '== Topic ==\n=== Last ===\nReply [0]',
+            title='Talk:Archivebot source/Archive',
+        )
+        topic_groups = [
+            child for child in archive._root.children
+            if (isinstance(child, archivebot._DiscussionGroup)
+                and child.heading.heading == 'Topic')
+        ]
+        moved = source.threads[0]
+        with patch.object(archive, 'exists', return_value=True):
+            archive.feed_thread(moved, (1000, 'T'))
+        self.assertNotIn(moved, topic_groups[0].children)
+        self.assertIs(topic_groups[-1].children[-1], moved)
+
+    def test_archive_creates_missing_path_without_parent_prose(self) -> None:
+        """Test creating missing ancestors at the existing prefix's end."""
+        source = self._load_page(
+            '= Area =\nSource-only area prose.\n'
+            '== New topic ==\nSource-only topic prose.\n'
+            '=== Moved ===\nReply [1]',
+            title='Talk:Archivebot source',
+        )
+        archive = self._load_page(
+            'Archive header\n'
+            '= Area =\nArchive area prose.\n'
+            '== Existing topic ==\n'
+            '=== Existing ===\nReply [0]\n'
+            '[[Category:Archives]]\n',
+            title='Talk:Archivebot source/Archive',
+        )
+        with patch.object(archive, 'exists', return_value=True):
+            archive.feed_thread(source.threads[0], (1000, 'T'))
+        result = archive._compose_text()
+        self.assertLess(result.index('== Existing topic =='),
+                        result.index('== New topic =='))
+        self.assertLess(result.index('=== Moved ==='),
+                        result.index('[[Category:Archives]]'))
+        self.assertNotIn('Source-only area prose.', result)
+        self.assertNotIn('Source-only topic prose.', result)
+
+    def test_archive_heading_starts_after_parent_prose(self) -> None:
+        """Test adding a line boundary after prose without a final newline."""
+        source = self._load_page(
+            '== Parent ==\n=== Moved ===\nReply [1]',
+            title='Talk:Archivebot source',
+        )
+        archive = self._load_page(
+            '== Parent ==\nArchive prose without a final newline',
+            title='Talk:Archivebot source/Archive',
+        )
+        with patch.object(archive, 'exists', return_value=True):
+            archive.feed_thread(source.threads[0], (1000, 'T'))
+            result = archive._compose_text()
+            self.assertEqual(
+                archive.size(),
+                len(result.encode('utf-8')) + 4 * len(archive.threads),
+            )
+        self.assertIn(
+            'Archive prose without a final newline\n=== Moved ===', result)
+
+    def test_same_child_heading_uses_complete_parent_path(self) -> None:
+        """Test keeping identical child headings under separate parents."""
+        source = self._load_page(
+            '== Parent A ==\n=== Same ===\nReply [1]\n'
+            '== Parent B ==\n=== Same ===\nReply [2]',
+            title='Talk:Archivebot source',
+        )
+        archive = self._load_page(
+            'Archive header',
+            title='Talk:Archivebot source/Archive',
+        )
+        with patch.object(archive, 'exists', return_value=True):
+            for thread in source.threads:
+                archive.feed_thread(thread, (1000, 'T'))
+        result = archive._compose_text()
+        self.assertEqual(result.count('=== Same ==='), 2)
+        self.assertLess(result.index('== Parent A =='),
+                        result.index('== Parent B =='))
+
+    def _analyzer(
+        self,
+        page: archivebot.DiscussionPage,
+        pattern: str,
+        *,
+        minthreadsleft: int = 0,
+    ) -> archivebot.PageArchiver:
+        """Return a minimally configured archiver for analysis tests."""
+        archiver = object.__new__(archivebot.PageArchiver)
+        archiver.attributes = {
+            'archive': [pattern, True],
+            'algo': ['old(1d)', True],
+            'counter': ['1', True],
+            'maxarchivesize': ['200K', True],
+            'minthreadsleft': [str(minthreadsleft), True],
+        }
+        archiver.maxsize = 1_000_000
+        archiver.page = page
+        page.archiver = archiver
+        archiver.now = datetime(2025, 1, 1)
+        archiver.archived_threads = 0
+        archiver.get_params = Mock(
+            side_effect=lambda timestamp, counter: {'counter': counter})
+        archiver.should_archive_thread = Mock(
+            return_value=('duration', 'one day'))
+        archiver.preload_pages = Mock()
+        return archiver
+
+    def test_minthreadsleft_is_global_across_parents(self) -> None:
+        """Test retaining the configured total across all parent groups."""
+        page = self._load_page(
+            '== Parent A ==\n'
+            '=== A1 ===\nReply [0]\n'
+            '=== A2 ===\nReply [0]\n'
+            '== Parent B ==\n'
+            '=== B1 ===\nReply [0]\n'
+            '=== B2 ===\nReply [0]'
+        )
+        archiver = self._analyzer(
+            page, 'Talk:Archivebot level test/Archive', minthreadsleft=2)
+        archive = Mock()
+        archive.feed_thread.return_value = False
+        archiver.get_archive_page = Mock(return_value=archive)
+        archiver.analyze_page()
+        self.assertEqual(archiver.archived_threads, 2)
+        self.assertEqual([thread.title for thread in page.threads],
+                         ['B1', 'B2'])
+
+    def test_archive_counter_remains_compatible(self) -> None:
+        """Test advancing a counter when the current archive is full."""
+        page = self._load_page(
+            '== Parent ==\n'
+            '=== First ===\nReply [0]\n'
+            '=== Second ===\nReply [0]'
+        )
+        pattern = 'Talk:Archivebot level test/Archive %(counter)d'
+        archiver = self._analyzer(page, pattern)
+        first_archive = Mock()
+        first_archive.exists.return_value = True
+        first_archive.is_full.side_effect = [False, True]
+        first_archive.feed_thread.return_value = False
+        second_archive = Mock()
+        second_archive.exists.return_value = True
+        second_archive.is_full.return_value = False
+        second_archive.feed_thread.return_value = False
+        archives = {
+            'Talk:Archivebot level test/Archive 1': first_archive,
+            'Talk:Archivebot level test/Archive 2': second_archive,
+        }
+        archiver.get_archive_page = Mock(
+            side_effect=lambda title, params: archives[title])
+        archiver.analyze_page()
+        self.assertEqual(archiver.get_attr('counter'), '2')
+        first_archive.feed_thread.assert_called_once()
+        second_archive.feed_thread.assert_called_once()
 
 
 class TestArchiveBot(TestCase):
@@ -432,7 +909,7 @@ class TestPageArchiverObject(TestCase):
 
         self.assertEqual(
             list(archiver.attributes),
-            ['archive', 'algo', 'counter', 'maxarchivesize',
+            ['archive', 'algo', 'level', 'counter', 'maxarchivesize',
              'minthreadsleft'])
         self.assertEqual(
             archiver.saveables(),
@@ -463,7 +940,7 @@ class TestPageArchiverObject(TestCase):
         self.assertIs(type(archiver.attributes), dict)
         self.assertEqual(
             list(archiver.attributes),
-            ['archive', 'algo', 'counter', 'maxarchivesize'])
+            ['archive', 'algo', 'level', 'counter', 'maxarchivesize'])
         self.assertEqual(archiver.saveables(), ['archive', 'algo'])
 
         try:

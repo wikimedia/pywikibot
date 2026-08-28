@@ -6,6 +6,13 @@ Scripts Changelog
 
 * L10N Updates for several scripts.
 
+archivebot
+^^^^^^^^^^
+
+* Support selecting the archived section heading level with the ``level``
+  template parameter while preserving parent section hierarchies.
+  (:phab:`T119791`)
+
 coordinate_import
 ^^^^^^^^^^^^^^^^^
 

@@ -36,6 +36,7 @@ parameters:
    |minthreadstoarchive =
    |archiveheader =
    |key =
+   |level =
    }}
 
 **Parameters meanings:**
@@ -84,6 +85,11 @@ archiveheader
 key
     A secret key that, if valid, allows archive pages to exist outside
     of the subpage structure of the current page.
+
+level
+    Heading level of the sections treated as archivable threads. Parent
+    headings are preserved on the source page and reproduced in archives.
+    Valid values are 1 through 6. Default: 2.
 
 Variables below can be used in the value of the "archive" parameter in
 the template above. Numbers are represented as **ASCII** digits by
@@ -193,6 +199,9 @@ Version history:
 
 .. version-changed:: 11.0
    The ``-namespace`` option is now respected by ``-page`` option.
+
+.. version-changed:: next
+   The ``level`` template parameter was added.
 """
 from __future__ import annotations
 
@@ -209,7 +218,7 @@ from hashlib import md5
 from itertools import pairwise
 from math import ceil
 from textwrap import fill
-from typing import Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 from warnings import warn
 
 import pywikibot
@@ -219,11 +228,14 @@ from pywikibot.textlib import (
     TimeStripper,
     case_escape,
     extract_sections,
-    findmarker,
     to_local_digits,
 )
 from pywikibot.time import MW_KEYS, parse_duration, str2timedelta
 from pywikibot.tools.threading import BoundedPoolExecutor
+
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 
 ARCHIVE_HEADER = 'Q6068612', 'Q6723402'
@@ -333,6 +345,40 @@ def calc_md5_hexdigest(txt, salt) -> str:
     return s.hexdigest()
 
 
+class _DiscussionHeading(NamedTuple):
+
+    """Heading metadata used to reproduce a thread's parent hierarchy."""
+
+    title: str
+    heading: str
+    level: int
+
+    @property
+    def key(self) -> tuple[int, str]:
+        """Return the heading level and normalized text."""
+        return self.level, self.heading
+
+
+class _DiscussionGroup:
+
+    """A non-archivable parent section containing groups and threads."""
+
+    def __init__(
+        self,
+        heading: _DiscussionHeading | None = None,
+        content: str = '',
+    ) -> None:
+        """Initializer."""
+        self.heading = heading
+        self.content = content
+        self.children: list[_DiscussionGroup | DiscussionThread] = []
+
+    @property
+    def level(self) -> int:
+        """Return the heading level or zero for the root group."""
+        return self.heading.level if self.heading else 0
+
+
 class DiscussionThread:
 
     """An object representing a discussion thread on a page.
@@ -345,13 +391,26 @@ class DiscussionThread:
         :Reply, etc. ~~~~
     """
 
-    def __init__(self, title: str, timestripper: TimeStripper) -> None:
+    def __init__(
+        self,
+        title: str,
+        timestripper: TimeStripper,
+        level: int = 2,
+        ancestors: tuple[_DiscussionHeading, ...] = (),
+    ) -> None:
         """Initializer."""
         self.title = title
         self.ts = timestripper
         self.code = self.ts.site.code
+        self.level = level
+        self.ancestors = ancestors
         self.content = ''
         self.timestamp = None
+
+    @property
+    def parent_path(self) -> tuple[tuple[int, str], ...]:
+        """Return the normalized path of headings above this thread."""
+        return tuple(heading.key for heading in self.ancestors)
 
     def __repr__(self) -> str:
         """Return a string representation."""
@@ -372,6 +431,11 @@ class DiscussionThread:
         if timestamp:
             self.timestamp = max(self.timestamp, timestamp)
 
+    def feed_text(self, text: str) -> None:
+        """Add text to the content and find its newest timestamp."""
+        for line in text.splitlines():
+            self.feed_line(line)
+
     def size(self) -> int:
         """Return size of discussion thread.
 
@@ -381,11 +445,12 @@ class DiscussionThread:
         definition of page size.
         """
         return len(self.title.encode('utf-8')) + len(
-            self.content.encode('utf-8')) + 12
+            self.content.encode('utf-8')) + 2 * self.level + 8
 
     def to_text(self) -> str:
         """Return wikitext discussion thread."""
-        return f'== {self.title} ==\n\n{self.content}'
+        delimiter = '=' * self.level
+        return f'{delimiter} {self.title} {delimiter}\n\n{self.content}'
 
 
 class DiscussionPage(pywikibot.Page):
@@ -418,7 +483,7 @@ class DiscussionPage(pywikibot.Page):
 
         .. version-added:: 8.1
         """
-        if name in ('archives', 'header', 'threads'):
+        if name in ('archives', 'footer', 'header', 'threads'):
             self.load_page()
         return self.__getattribute__(name)
 
@@ -467,6 +532,178 @@ class DiscussionPage(pywikibot.Page):
 
         return '{{talkarchive}}'
 
+    @staticmethod
+    def _iter_groups(
+        group: _DiscussionGroup,
+    ) -> Iterator[_DiscussionGroup]:
+        """Yield *group* and all descendant groups in page order."""
+        yield group
+        for child in group.children:
+            if isinstance(child, _DiscussionGroup):
+                yield from DiscussionPage._iter_groups(child)
+
+    @staticmethod
+    def _iter_threads(
+        group: _DiscussionGroup,
+    ) -> Iterator[DiscussionThread]:
+        """Yield all threads below *group* in page order."""
+        for child in group.children:
+            if isinstance(child, DiscussionThread):
+                yield child
+            else:
+                yield from DiscussionPage._iter_threads(child)
+
+    @staticmethod
+    def _group_text(
+        group: _DiscussionGroup,
+        threads: set[DiscussionThread],
+    ) -> str:
+        """Return serialized text below *group*."""
+        text = group.content
+        if group.heading:
+            text = group.heading.title + text
+
+        for child in group.children:
+            if isinstance(child, DiscussionThread):
+                if child not in threads:
+                    continue
+                child_text = child.to_text()
+            else:
+                child_text = DiscussionPage._group_text(child, threads)
+
+            if child_text:
+                if text and not text.endswith('\n'):
+                    text += '\n'
+                text += child_text
+        return text
+
+    @staticmethod
+    def _group_size(
+        group: _DiscussionGroup,
+        threads: set[DiscussionThread],
+    ) -> int:
+        """Return the byte size below *group*."""
+        text = DiscussionPage._group_text(group, threads)
+        thread_overhead = sum(
+            thread.size() - len(thread.to_text().encode('utf-8'))
+            for thread in DiscussionPage._iter_threads(group)
+            if thread in threads
+        )
+        return len(text.encode('utf-8')) + thread_overhead
+
+    def _set_thread_timestamps(self, group: _DiscussionGroup) -> None:
+        """Propagate timestamps between sibling threads."""
+        threads = [child for child in group.children
+                   if isinstance(child, DiscussionThread)]
+
+        # Add the latter timestamp to its predecessor if it is None.
+        for last, prev in pairwise(reversed(threads)):
+            if not prev.timestamp:
+                prev.timestamp = last.timestamp
+
+        if self.keep:
+            # Set the timestamp to the previous if the current is lower.
+            for first, second in pairwise(threads):
+                second.timestamp = self.max(first.timestamp, second.timestamp)
+
+        for child in group.children:
+            if isinstance(child, _DiscussionGroup):
+                self._set_thread_timestamps(child)
+
+    @staticmethod
+    def _matching_groups(
+        groups: list[_DiscussionGroup],
+        heading: _DiscussionHeading,
+    ) -> list[_DiscussionGroup]:
+        """Return direct child groups matching *heading*."""
+        return [
+            child
+            for group in groups
+            for child in group.children
+            if (isinstance(child, _DiscussionGroup)
+                and child.heading
+                and child.heading.key == heading.key)
+        ]
+
+    def _archive_group(
+        self,
+        ancestors: tuple[_DiscussionHeading, ...],
+    ) -> _DiscussionGroup:
+        """Find or create the archive group for *ancestors*."""
+        candidates = [self._root]
+        for index, heading in enumerate(ancestors):
+            matches = self._matching_groups(candidates, heading)
+            if matches:
+                candidates = matches
+                continue
+
+            group = candidates[-1]
+            for missing in ancestors[index:]:
+                child = _DiscussionGroup(missing, '\n\n')
+                group.children.append(child)
+                group = child
+            return group
+
+        return candidates[-1]
+
+    def replace_nonthread_text(
+        self,
+        pattern: re.Pattern,
+        replacement: str,
+    ) -> int:
+        """Replace *pattern* outside archivable threads."""
+        self.header, count = pattern.subn(replacement, self.header)
+        self.footer, replacements = pattern.subn(replacement, self.footer)
+        count += replacements
+        for group in self._iter_groups(self._root):
+            group.content, replacements = pattern.subn(
+                replacement, group.content)
+            count += replacements
+        return count
+
+    def has_nonthread_text(self, pattern: re.Pattern) -> bool:
+        """Return whether *pattern* occurs outside archivable threads."""
+        if pattern.search(self.header) or pattern.search(self.footer):
+            return True
+        return any(pattern.search(group.content)
+                   for group in self._iter_groups(self._root))
+
+    def _sort_group_threads(
+        self,
+        group: _DiscussionGroup,
+        threads: set[DiscussionThread],
+    ) -> None:
+        """Sort sibling threads by timestamp, keeping unsigned ones last."""
+        positions = [
+            index for index, child in enumerate(group.children)
+            if isinstance(child, DiscussionThread) and child in threads
+        ]
+        siblings = [group.children[index] for index in positions]
+        dated = sorted(
+            (thread for thread in siblings if thread.timestamp),
+            key=lambda thread: thread.timestamp,
+        )
+        unsigned = [thread for thread in siblings if not thread.timestamp]
+        for index, thread in zip(positions, dated + unsigned):
+            group.children[index] = thread
+
+        for child in group.children:
+            if isinstance(child, _DiscussionGroup):
+                self._sort_group_threads(child, threads)
+
+    def _compose_text(self) -> str:
+        """Return the complete page text."""
+        threads = set(self.threads)
+        newtext = self.header.strip()
+        if newtext:
+            newtext += '\n\n'
+        newtext += self._group_text(self._root, threads)
+        if self.footer:
+            if newtext:
+                newtext = newtext.rstrip() + '\n\n'
+            newtext += self.footer.lstrip()
+        return newtext
+
     def load_page(self) -> None:
         """Load the page to be archived and break it up into threads.
 
@@ -481,8 +718,12 @@ class DiscussionPage(pywikibot.Page):
            archiveheader exists within archive template.
         """
         self.header = ''
+        self.footer = ''
         self.threads = []
         self.archives = {}
+        # The tree keeps every parsed thread. self.threads is the active,
+        # ordered view used to select which threads are serialized.
+        self._root = _DiscussionGroup()
         try:
             text = self.get()
         except NoPageError:
@@ -500,36 +741,46 @@ class DiscussionPage(pywikibot.Page):
                 self.header = self.header % self.params
             return
 
-        # Exclude unsupported headings (h1, h3, etc):
-        # adding the marker will make them ignored by extract_sections()
-        marker = findmarker(text)
-        text = re.sub(r'^((=|={3,})[^=])', marker + r'\1', text, flags=re.M)
+        content = extract_sections(text, self.site)
+        self.header = content.header
+        self.footer = content.footer
+        level = (
+            int(self.archiver.get_attr('level', 2))
+            if self.archiver else 2
+        )
+        groups = [self._root]
+        cur_thread = None
 
-        # Find threads, avoid archiving categories or interwiki
-        header, threads, footer = extract_sections(text, self.site)
-        header = header.replace(marker, '')
-        if header and footer:
-            self.header = f'{header.rstrip()}\n\n{footer}\n\n'
-        else:
-            self.header = header + footer
+        for section in content.sections:
+            if section.level < level:
+                cur_thread = None
+                while groups[-1].level >= section.level:
+                    groups.pop()
+                heading = _DiscussionHeading(
+                    section.title, section.heading, section.level)
+                group = _DiscussionGroup(heading, section.content)
+                groups[-1].children.append(group)
+                groups.append(group)
+            elif section.level == level:
+                ancestors = tuple(
+                    group.heading for group in groups[1:]
+                    if group.heading is not None
+                )
+                cur_thread = DiscussionThread(
+                    section.heading,
+                    self.timestripper,
+                    level,
+                    ancestors,
+                )
+                cur_thread.feed_text(section.content)
+                groups[-1].children.append(cur_thread)
+                self.threads.append(cur_thread)
+            elif cur_thread:
+                cur_thread.feed_text(section.title + section.content)
+            else:
+                groups[-1].content += section.title + section.content
 
-        for thread in threads:
-            cur_thread = DiscussionThread(thread.heading, self.timestripper)
-            # remove heading line
-            _, *lines = thread.content.replace(marker, '').splitlines()
-            for line in lines:
-                cur_thread.feed_line(line)
-            self.threads.append(cur_thread)
-
-        # add latter timestamp to predecessor if it is None
-        for last, prev in pairwise(reversed(self.threads)):
-            if not prev.timestamp:
-                prev.timestamp = last.timestamp
-
-        if self.keep:
-            # set the timestamp to the previous if the current is lower
-            for first, second in pairwise(self.threads):
-                second.timestamp = self.max(first.timestamp, second.timestamp)
+        self._set_thread_timestamps(self._root)
 
         # This extra info is not desirable when run under the unittest
         # framework, which may be run either directly or via setup.py
@@ -554,6 +805,10 @@ class DiscussionPage(pywikibot.Page):
     def feed_thread(self, thread: DiscussionThread,
                     max_archive_size: tuple[int, str]) -> bool:
         """Append a new thread to the archive."""
+        # Trigger lazy loading before accessing the page hierarchy.
+        _ = self.threads
+        group = self._archive_group(thread.ancestors)
+        group.children.append(thread)
         self.threads.append(thread)
         self.archived_threads += 1
         return self.is_full(max_archive_size)
@@ -572,8 +827,10 @@ class DiscussionPage(pywikibot.Page):
         if not (self.exists() or self.threads):
             return 0
 
-        return len(self.header.encode('utf-8')) + sum(t.size()
-                                                      for t in self.threads)
+        threads = set(self.threads)
+        return (len(self.header.encode('utf-8'))
+                + len(self.footer.encode('utf-8'))
+                + self._group_size(self._root, threads))
 
     def update(self,
                summary, *,
@@ -586,13 +843,17 @@ class DiscussionPage(pywikibot.Page):
         """
         if sort_threads:
             self.archiver.info('Sorting threads...')
-            self.threads.sort(key=lambda t: t.timestamp)
-        page_text = [self.header.strip() + '\n\n']  # Fix trailing newlines
-        page_text.extend(t.to_text() for t in self.threads)
+            threads = set(self.threads)
+            self._sort_group_threads(self._root, threads)
+            self.threads = [
+                thread for thread in self._iter_threads(self._root)
+                if thread in threads
+            ]
+        newtext = self._compose_text()
         if self.full:
             summary += ' ' + i18n.twtranslate(self.site.code,
                                               'archivebot-archive-full')
-        self.text = ''.join(page_text)
+        self.text = newtext
         self.save(summary, asynchronous=asynchronous)
 
 
@@ -621,6 +882,7 @@ class PageArchiver:
         self.attributes = {
             'archive': ['', False],
             'algo': ['old(24h)', False],
+            'level': ['2', False],
             'counter': ['1', False],
             'maxarchivesize': ['200K', False],
         }
@@ -675,6 +937,18 @@ class PageArchiver:
         """Set an archiver attribute."""
         if attr == 'archive':
             value = value.replace('_', ' ')
+        elif attr == 'level':
+            try:
+                level = int(value)
+            except (TypeError, ValueError):
+                raise MalformedConfigError(
+                    f'invalid level {value!r}; expected an integer from 1 to 6'
+                ) from None
+            if not 1 <= level <= 6:
+                raise MalformedConfigError(
+                    f'invalid level {value!r}; expected an integer from 1 to 6'
+                )
+            value = str(level)
         elif attr == 'maxarchivesize':
             size, unit = str2size(value)
             if unit == 'B' and size > self.maxsize:
@@ -918,6 +1192,14 @@ class PageArchiver:
         if not self.page.botMayEdit():
             return
 
+        rx = re.compile(r'\{\{\s*%s\s*?\n.*?\n\}\}'
+                        % template_title_regex(self.tpl).pattern,
+                        re.DOTALL)
+        if not self.page.has_nonthread_text(rx):
+            raise MalformedConfigError(
+                "Couldn't find the template outside an archivable thread"
+            )
+
         whys = self.analyze_page()
         mintoarchive = int(self.get_attr('minthreadstoarchive', 2))
         if self.archived_threads < mintoarchive:
@@ -932,13 +1214,10 @@ class PageArchiver:
             return
 
         if whys:
-            # Search for the marker template
-            rx = re.compile(r'\{\{\s*%s\s*?\n.*?\n\}\}'
-                            % (template_title_regex(self.tpl).pattern),
-                            re.DOTALL)
-            if not rx.search(self.page.header):
+            # Rewrite the marker template without touching archived threads.
+            if not self.page.replace_nonthread_text(rx, self.attr2text()):
                 raise MalformedConfigError(
-                    "Couldn't find the template in the header"
+                    "Couldn't find the template outside an archivable thread"
                 )
 
             self.info(f'Archiving {self.archived_threads} thread(s).')
@@ -954,7 +1233,6 @@ class PageArchiver:
                 archive.update(comment, sort_threads=self.sort)
 
             # Save the page itself
-            self.page.header = rx.sub(self.attr2text(), self.page.header)
             self.comment_params['count'] = self.archived_threads
             comma = self.site.mediawiki_message('comma-separator')
             self.comment_params['archives'] = comma.join(
