@@ -22,12 +22,11 @@ See :py:obj:`twtranslate` for more information on the messages.
 from __future__ import annotations
 
 import json
-import os
-import pkgutil
 import re
 from collections.abc import Generator, Iterable, Mapping, Sequence
 from contextlib import suppress
 from functools import cache
+from importlib import resources
 from pathlib import Path
 from textwrap import fill
 from typing import Any
@@ -384,12 +383,12 @@ def messages_available() -> bool:
         return _messages_available
 
     try:
-        mod = __import__(_messages_package_name, fromlist=['__path__'])
+        package = resources.files(_messages_package_name)
     except ImportError:
         _messages_available = False
         return False
 
-    _messages_available = bool(os.listdir(next(iter(mod.__path__))))
+    _messages_available = any(package.iterdir())
     return _messages_available
 
 
@@ -433,12 +432,10 @@ def _get_bundle(lang: str, dirname: str) -> dict[str, str]:
 
     .. version-added:: 7.0
     """
-    filename = f'{dirname}/{lang}.json'
     try:
-        data = pkgutil.get_data(_messages_package_name, filename)
-        assert data is not None
-        trans_text = data.decode('utf-8')
-    except OSError:  # file open can cause several exceptions
+        bundle = resources.files(_messages_package_name) / dirname
+        trans_text = (bundle / f'{lang}.json').read_text(encoding='utf-8')
+    except OSError:
         return {}
 
     return json.loads(trans_text)
@@ -840,15 +837,14 @@ def twget_keys(twtitle: str) -> list[str]:
         format
     :raises OSError: The package i18n cannot be loaded
     """
-    # obtain the directory containing all the json files for this package
+    # Obtain the resources containing all the JSON files for this bundle.
     package = twtitle.split('-', 1)[0]
-    mod = __import__(_messages_package_name, fromlist=['__file__'])
-    pathname = Path(next(iter(mod.__path__))) / package
+    bundle = resources.files(_messages_package_name) / package
 
-    # build a list of languages in that directory
-    langs = [path.stem
-             for path in sorted(pathname.iterdir(), key=lambda path: path.name)
-             if path.name.endswith('.json')]
+    # Build a sorted list of languages in that bundle.
+    langs = sorted(path.name.removesuffix('.json')
+                   for path in bundle.iterdir()
+                   if path.name.endswith('.json'))
 
     # Exclude languages whose translations do not include this message.
     return [lang for lang in langs

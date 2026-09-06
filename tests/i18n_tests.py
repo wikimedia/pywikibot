@@ -8,9 +8,14 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 import unittest
 from contextlib import suppress
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from zipfile import ZipFile
 
 import pywikibot
 from pywikibot import bot, config, i18n
@@ -277,6 +282,29 @@ class TestTWTranslate(TWNTestCaseBase):
 
     net = False
     message_package = 'tests.i18n'
+
+    def testZippedMessagesPackage(self) -> None:
+        """Discover and load translations from a zipped messages package."""
+        package = 'pywikibot_test_zip_i18n'
+        self.addCleanup(sys.modules.pop, package, None)
+        with TemporaryDirectory() as directory:
+            zip_path = Path(directory, 'messages.zip')
+            self.addCleanup(sys.path_importer_cache.pop, str(zip_path), None)
+            with ZipFile(zip_path, 'w') as archive:
+                archive.writestr(f'{package}/__init__.py', '')
+                bundle_dir = Path(__file__).with_name('i18n') / 'test'
+                for path in bundle_dir.glob('*.json'):
+                    archive.write(path, f'{package}/test/{path.name}')
+
+            with patch.object(sys, 'path', [str(zip_path), *sys.path]):
+                i18n.set_messages_package(package)
+                self.assertTrue(i18n.messages_available())
+                self.assertEqual(i18n.twget_keys('test-localized'),
+                                 ['en', 'fy', 'nl'])
+                self.assertEqual(i18n.twtranslate('fy', 'test-localized'),
+                                 'test-localized FY')
+                self.assertEqual(i18n.twtranslate('ru', 'test-non-localized'),
+                                 'test-non-localized EN')
 
     def testSwitchMessagesPackage(self) -> None:
         """Test that switching packages clears cached translations."""
