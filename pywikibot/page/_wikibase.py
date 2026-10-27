@@ -687,8 +687,9 @@ class WikibasePage(BasePage, WikibaseEntity):
         if not isinstance(site, pywikibot.site.DataSite):
             raise TypeError('site must be a pywikibot.site.DataSite object')
         if title and ('ns' not in kwargs and 'entity_type' not in kwargs):
-            pywikibot.debug(f'{type(self).__name__}.__init__: {site} title '
-                            f'{title!r} specified without ns or entity_type')
+            pywikibot.debug(
+                '%s.__init__: %s title %r specified without ns or entity_type',
+                type(self).__name__, site, title)
 
         self._namespace = None
 
@@ -2360,8 +2361,7 @@ class Claim(Property):
                            'geo-shape', 'tabular-data'):
             value = target.toWikibase()
         else:  # WbUnknown
-            pywikibot.warning(
-                f'{self.type} datatype is not supported yet.')
+            pywikibot.warning('%s datatype is not supported yet.', self.type)
             value = target.toWikibase()
         return value
 

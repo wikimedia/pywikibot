@@ -47,7 +47,7 @@ class MWSite:
         check_response(r)
 
         if fromurl != r.url:
-            pywikibot.log(f'{fromurl} redirected to {r.url}')
+            pywikibot.log('%s redirected to %s', fromurl, r.url)
             fromurl = r.url
 
         self.fromurl = fromurl
@@ -69,7 +69,7 @@ class MWSite:
             except (ServerError, RequestException):
                 raise
             except Exception as e:
-                pywikibot.log(f'MW detection failed: {e!r}')
+                pywikibot.log('MW detection failed: %r', e)
                 self.private_wiki = e
 
             if not self.version:

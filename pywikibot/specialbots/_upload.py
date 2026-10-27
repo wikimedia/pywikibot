@@ -155,7 +155,7 @@ class UploadRobot(BaseBot):
             path.unlink(missing_ok=True)
         except OSError as e:
             pywikibot.warning(
-                f'Unable to remove temporary file {path}: {e}')
+                'Unable to remove temporary file %s: %s', path, e)
 
     def read_file_content(self, file_url: str) -> str:
         """Return name of temp file in which remote file is saved."""
@@ -218,20 +218,20 @@ class UploadRobot(BaseBot):
                     except requests.ConnectionError:
                         fd.flush()
                         pywikibot.info(
-                            'Connection closed at byte '
-                            f'{path.stat().st_size}')
+                            'Connection closed at byte %s',
+                            path.stat().st_size)
 
                 if size and size == path.stat().st_size:
                     break
                 try:
                     dt = next(dt_gen)
-                    pywikibot.info(f'Sleeping for {dt} seconds ...')
+                    pywikibot.info('Sleeping for %s seconds ...', dt)
                     pywikibot.sleep(dt)
                 except StopIteration:
                     raise FatalServerError(
                         'Download failed, too many retries!')
 
-            pywikibot.info(f'Downloaded {path.stat().st_size} bytes')
+            pywikibot.info('Downloaded %s bytes', path.stat().st_size)
             complete = True
             return tempname
         finally:
@@ -293,8 +293,9 @@ class UploadRobot(BaseBot):
         if self.filename_prefix:
             filename = self.filename_prefix + filename
         if not self.keep_filename:
-            pywikibot.info(f'\nThe filename on the target wiki will default '
-                           f'to: {filename}\n')
+            pywikibot.info(
+                '\nThe filename on the target wiki will default to: %s\n',
+                filename)
             assert not self.opt.always
             newfn = pywikibot.input(
                 'Enter a better name, or press enter to accept:')
@@ -324,7 +325,7 @@ class UploadRobot(BaseBot):
             if invalid:
                 c = ''.join(invalid)
                 pywikibot.info(
-                    f'Invalid character(s): {c}. Please try again')
+                    'Invalid character(s): %s. Please try again', c)
                 continue
 
             if allowed_formats and ext not in allowed_formats:
@@ -361,23 +362,24 @@ class UploadRobot(BaseBot):
                         continue
                     break
 
-                pywikibot.info(f'File with name {filename} already exists and '
-                               f'cannot be overwritten.')
+                pywikibot.info(
+                    'File with name %s already exists and cannot be '
+                    'overwritten.', filename)
                 continue
 
             with suppress(NoPageError):
                 if (not self.force_if_shared
                         and potential_file_page.file_is_shared()):
                     pywikibot.info(
-                        f'File with name {filename} already exists in shared '
-                        f'repository and cannot be overwritten.')
+                        'File with name %s already exists in shared '
+                        'repository and cannot be overwritten.', filename)
                     continue
             break
 
         # Show the description to verify it for the submission
         if self.description and self.verify_description:
             pywikibot.info(
-                f'The suggested description is:\n{self.description}')
+                'The suggested description is:\n%s', self.description)
 
         while not self.description or self.verify_description:
             if not self.description:
@@ -446,7 +448,7 @@ class UploadRobot(BaseBot):
         imagepage = pywikibot.FilePage(site, filename)  # normalizes filename
         imagepage.text = self.description
 
-        pywikibot.info(f'Uploading file to {site}...')
+        pywikibot.info('Uploading file to %s...', site)
 
         ignore_warnings = self.ignore_warning is True or self._handle_warnings
 
@@ -473,8 +475,8 @@ class UploadRobot(BaseBot):
                 except APIError as error:
                     if error.code == 'uploaddisabled':
                         pywikibot.error(
-                            f'Upload error: Local file uploads are disabled '
-                            f'on {site}.')
+                            'Upload error: Local file uploads are disabled '
+                            'on %s.', site)
                     elif error.code == 'copyuploadbaddomain' and not download \
                             and is_url(file_url):
                         pywikibot.error(error)
@@ -488,7 +490,7 @@ class UploadRobot(BaseBot):
                 else:
                     if success:
                         # No warning, upload complete.
-                        pywikibot.info(f'Upload of {filename} successful.')
+                        pywikibot.info('Upload of %s successful.', filename)
                         self.counter['upload'] += 1
                         return filename  # data['filename']
                     pywikibot.info('Upload aborted.')
@@ -503,15 +505,17 @@ class UploadRobot(BaseBot):
         """Check whether processing is to be skipped."""
         # early check that upload is enabled
         if self.target_site.is_uploaddisabled():
-            pywikibot.error(f'Upload error: Local file uploads are disabled '
-                            f'on {self.target_site}.')
+            pywikibot.error(
+                'Upload error: Local file uploads are disabled on %s.',
+                self.target_site)
             return True
 
         # early check that user has proper rights to upload
         self.target_site.login()
         if not self.target_site.has_right('upload'):
-            pywikibot.error(f"User '{self.target_site.user()}' does not have "
-                            f'upload rights on site {self.target_site}.')
+            pywikibot.error(
+                "User '%s' does not have upload rights on site %s.",
+                self.target_site.user(), self.target_site)
             return True
 
         return False
@@ -532,12 +536,13 @@ class UploadRobot(BaseBot):
                 if callable(self.post_processor):
                     self.post_processor(file_url, filename)
         except QuitKeyboardInterrupt:
-            pywikibot.info(f'\nUser quit {type(self).__name__} bot run...')
+            pywikibot.info('\nUser quit %s bot run...', type(self).__name__)
         except KeyboardInterrupt:
             if config.verbose_output:
                 raise
 
             pywikibot.info(
-                f'\nKeyboardInterrupt during {type(self).__name__} bot run...')
+                '\nKeyboardInterrupt during %s bot run...',
+                type(self).__name__)
         finally:
             self.exit()

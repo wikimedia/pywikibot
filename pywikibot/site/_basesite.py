@@ -78,11 +78,11 @@ class BaseSite(ComparableMixin):
         if code.lower() != code:
             # Note the Site function in __init__ also emits a UserWarning
             # for this condition, showing the callers file and line no.
-            pywikibot.log(f'BaseSite: code "{code}" converted to lowercase')
+            pywikibot.log('BaseSite: code "%s" converted to lowercase', code)
             code = code.lower()
         if not all(x in pywikibot.family.CODE_CHARACTERS for x in code):
             pywikibot.log(
-                f'BaseSite: code "{code}" contains invalid characters')
+                'BaseSite: code "%s" contains invalid characters', code)
         self.__code = code
         if isinstance(fam, str) or fam is None:
             self.__family = pywikibot.family.Family.load(fam)
@@ -97,12 +97,13 @@ class BaseSite(ComparableMixin):
                 # Note the Site function in __init__ emits a UserWarning
                 # for this condition, showing the callers file and line no.
                 pywikibot.log(
-                    f'Site {self} instantiated using aliases code of {code}')
+                    'Site %s instantiated using aliases code of %s',
+                    self, code)
             else:
                 # no such language anymore
                 self.obsolete = True
-                pywikibot.log(f'Site {self} instantiated and marked "obsolete"'
-                              ' to prevent access')
+                pywikibot.log('Site %s instantiated and marked "obsolete"'
+                              ' to prevent access', self)
         elif self.__code not in self.codes:
             if self.__family.name in self.__family.langs \
                and len(self.__family.langs) == 1:

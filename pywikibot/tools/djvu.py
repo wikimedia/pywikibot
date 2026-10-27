@@ -34,11 +34,11 @@ def _call_cmd(args: str | Sequence[str],
     stdoutdata, stderrdata = dp.communicate()
 
     if dp.returncode != 0:
-        pywikibot.error(f'{lib} error; {cmd}')
+        pywikibot.error('%s error; %s', lib, cmd)
         pywikibot.error(str(stderrdata))
         return (False, stdoutdata)
 
-    pywikibot.log(f'SUCCESS: {cmd} (PID: {dp.pid})')
+    pywikibot.log('SUCCESS: %s (PID: %s)', cmd, dp.pid)
 
     return (True, stdoutdata)
 

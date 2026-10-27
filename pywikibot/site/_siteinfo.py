@@ -164,7 +164,7 @@ class Siteinfo(Container):
         except APIError as e:
             if e.code == 'siunknown_siprop':
                 if len(props) == 1:
-                    pywikibot.log(f"Unable to get siprop '{props[0]}'")
+                    pywikibot.log("Unable to get siprop '%s'", props[0])
                     return {props[0]: (EMPTY_DEFAULT, False)}
 
                 pywikibot.log('Unable to get siteinfo, because at least '

@@ -1534,12 +1534,12 @@ def getLanguageLinks(
             try:
                 result[page.site] = page  # need to trigger page._link.parse()
             except InvalidTitleError:
-                pywikibot.info(f'[getLanguageLinks] Text contains invalid '
-                               f'interwiki link [[{lang}:{pagetitle}]].')
+                pywikibot.info('[getLanguageLinks] Text contains invalid '
+                               'interwiki link [[%s:%s]].', lang, pagetitle)
                 continue
             if previous_key_count == len(result):
-                pywikibot.warning(f'[getLanguageLinks] 2 or more interwiki '
-                                  f'links point to site {site}.')
+                pywikibot.warning('[getLanguageLinks] 2 or more interwiki '
+                                  'links point to site %s.', site)
     return result
 
 
@@ -1827,7 +1827,7 @@ def getCategoryLinks(text: str, site=None,
         except InvalidTitleError:
             # Category title extracted contains invalid characters
             # Likely due to on-the-fly category name creation, see T154309
-            pywikibot.warning(f'Invalid category title extracted: {title}')
+            pywikibot.warning('Invalid category title extracted: %s', title)
         else:
             result.append(cat)
 
@@ -2183,7 +2183,7 @@ def extract_templates_and_params(
         text = removeDisabledParts(text)
 
     parser_name = wikitextparser.__name__
-    pywikibot.debug(f'Using {parser_name!r} wikitext parser')
+    pywikibot.debug('Using %r wikitext parser', parser_name)
 
     result = []
     parsed = wikitextparser.parse(text)

@@ -816,8 +816,8 @@ def handle_args(args: Iterable[str] | None = None,
         elif option in ('-cosmeticchanges', '-cc'):
             config.cosmetic_changes = (strtobool(value) if value
                                        else not config.cosmetic_changes)
-            pywikibot.info(f'NOTE: option cosmetic_changes is '
-                           f'{config.cosmetic_changes}\n')
+            pywikibot.info('NOTE: option cosmetic_changes is %s\n',
+                           config.cosmetic_changes)
         elif option == '-simulate':
             config.simulate = value or True
         #
@@ -1340,7 +1340,7 @@ class BaseBot(OptionHandler):
            default to the class attributes of the same name.
         """
         if oldtext.rstrip() == newtext.rstrip():
-            pywikibot.info(f'No changes were needed on {page}')
+            pywikibot.info('No changes were needed on %s', page)
             return False
 
         self.current_page = page
@@ -1350,7 +1350,7 @@ class BaseBot(OptionHandler):
             pywikibot.showDiff(oldtext, newtext)
 
         if 'summary' in kwargs:
-            pywikibot.info(f"Edit summary: {kwargs['summary']}")
+            pywikibot.info('Edit summary: %s', kwargs['summary'])
 
         page.text = newtext
         return self._save_page(page, page.save, **kwargs)
@@ -1396,12 +1396,13 @@ class BaseBot(OptionHandler):
                 raise
             if isinstance(e, EditConflictError):
                 pywikibot.info(
-                    f'Skipping {page.title()} because of edit conflict')
+                    'Skipping %s because of edit conflict', page.title())
             elif isinstance(e, SpamblacklistError):
-                pywikibot.info(f'Cannot change {page.title()} because of '
-                               f'blacklist entry {e.url}')
+                pywikibot.info(
+                    'Cannot change %s because of blacklist entry %s',
+                    page.title(), e.url)
             elif isinstance(e, LockedPageError):
-                pywikibot.info(f'Skipping {page.title()} (locked page)')
+                pywikibot.info('Skipping %s (locked page)', page.title())
             else:
                 _error(f'Skipping {page} because of a save related error: {e}')
         except ServerError as e:
@@ -1442,7 +1443,8 @@ class BaseBot(OptionHandler):
 
         pywikibot.info()
         for op, count in self.counter.items():
-            pywikibot.info(f"{count} {op} operation{'s' if count > 1 else ''}")
+            pywikibot.info('%s %s operation%s', count, op,
+                           's' if count > 1 else '')
 
         if hasattr(self, '_start_ts'):
             write_delta = pywikibot.Timestamp.now() - self._start_ts
@@ -1461,8 +1463,8 @@ class BaseBot(OptionHandler):
             for op, count in self.counter.items():
                 if not count or op == 'read':
                     continue
-                pywikibot.info(f'{op.capitalize()} operation time: '
-                               f'{write_seconds / count:.1f} seconds')
+                pywikibot.info('%s operation time: %.1f seconds',
+                               op.capitalize(), write_seconds / count)
 
         # exc_info contains exception from self.run() while terminating
         exc_info = sys.exc_info()
@@ -1648,13 +1650,14 @@ class BaseBot(OptionHandler):
 
             self.generator_completed = True
         except QuitKeyboardInterrupt:
-            pywikibot.info(f'\nUser quit {type(self).__name__} bot run...')
+            pywikibot.info('\nUser quit %s bot run...', type(self).__name__)
         except KeyboardInterrupt:
             if config.verbose_output:
                 raise
 
             pywikibot.info(
-                f'\nKeyboardInterrupt during {type(self).__name__} bot run...')
+                '\nKeyboardInterrupt during %s bot run...',
+                type(self).__name__)
         finally:
             self.exit()
 
@@ -1851,7 +1854,7 @@ class ConfigParserBot(BaseBot):
         section = calledModuleName()
 
         if (conf.read(self.INI) == [self.INI] and conf.has_section(section)):
-            pywikibot.info(f'Reading settings from {self.INI} file.')
+            pywikibot.info('Reading settings from %s file.', self.INI)
             options = {}
             for option, value in self.available_options.items():
                 if not conf.has_option(section, option):
@@ -2081,7 +2084,7 @@ class WikidataBot(Bot, ExistingPageBot):
         for page in self.repo.search(property_name, total=1, namespaces=ns):
             prop = pywikibot.PropertyPage(self.repo, page.title())
             pywikibot.info(
-                f'Assuming that {property_name} property is {prop.id}.')
+                'Assuming that %s property is %s.', property_name, prop.id)
             return prop.id
 
         return pywikibot.input(
@@ -2123,7 +2126,7 @@ class WikidataBot(Bot, ExistingPageBot):
             pywikibot.info(json.dumps(diff, indent=4, sort_keys=True))
 
         if 'summary' in kwargs:
-            pywikibot.info(f"Change summary: {kwargs['summary']}")
+            pywikibot.info('Change summary: %s', kwargs['summary'])
 
         # TODO PageSaveRelatedErrors should be actually raised in editEntity
         # (bug T86083)
@@ -2162,7 +2165,7 @@ class WikidataBot(Bot, ExistingPageBot):
             if sourceclaim:
                 claim.addSource(sourceclaim)
 
-        pywikibot.info(f'Adding {claim.getID()} --> {claim.getTarget()}')
+        pywikibot.info('Adding %s --> %s', claim.getID(), claim.getTarget())
         return self._save_page(item, item.addClaim, claim, bot=bot, **kwargs)
 
     def getSource(self, site: BaseSite) -> pywikibot.page.Claim | None:
@@ -2305,7 +2308,7 @@ class WikidataBot(Bot, ExistingPageBot):
                 'value': page.title(without_brackets=page.namespace() == 0)
             }
         })
-        pywikibot.info(f'Creating item for {page}...')
+        pywikibot.info('Creating item for %s...', page)
         item = pywikibot.ItemPage(page.site.data_repository())
         kwargs.setdefault('show_diff', False)
         result = self.user_edit_entity(item, data, summary=summary, **kwargs)
@@ -2353,7 +2356,7 @@ class WikidataBot(Bot, ExistingPageBot):
             item = self.create_item_for_page(page, asynchronous=False)
 
         if not item and not self.treat_missing_item:
-            pywikibot.info(f"{page} doesn't have a Wikidata item.")
+            pywikibot.info("%s doesn't have a Wikidata item.", page)
             return
 
         self.treat_page_and_item(page, item)

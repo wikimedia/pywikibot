@@ -74,7 +74,7 @@ def translate(
                                           default_namespace=ns)
                     result.add(link)
             elif config.verbose_output:
-                pywikibot.info(f'Ignoring unknown language code {newcode}')
+                pywikibot.info('Ignoring unknown language code %s', newcode)
 
     # Autotranslate dates into all other languages, the rest will come from
     # existing interwiki links.
@@ -82,8 +82,9 @@ def translate(
         # search inside all dictionaries for this link
         dict_name, value = page.autoFormat()
         if dict_name:
-            pywikibot.info(f'TitleTranslate: {page.title()} was recognized as '
-                           f'{dict_name} with value {value}')
+            pywikibot.info(
+                'TitleTranslate: %s was recognized as %s with value %s',
+                page.title(), dict_name, value)
             if site_codes is None:
                 site_codes = site.codes
             for entry_lang, entry in date.formats[dict_name].items():

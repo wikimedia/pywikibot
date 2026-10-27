@@ -628,9 +628,10 @@ def _decide_encoding(response: requests.Response,
             content.decode(encoding)
         except LookupError:
             pywikibot.warning(
-                f'Unknown or invalid encoding {encoding!r} for {response.url}')
+                'Unknown or invalid encoding %r for %s',
+                encoding, response.url)
         except UnicodeDecodeError as e:
-            pywikibot.warning(f'{e} found in {content!r}')
+            pywikibot.warning('%s found in %r', e, content)
         else:
             return encoding
 
@@ -662,9 +663,9 @@ def _decide_encoding(response: requests.Response,
 
     if header_codecs and charset_codecs and header_codecs != charset_codecs:
         pywikibot.warning(
-            f'Encoding "{charset}" requested but "{header_encoding}" received'
-            ' in the response header.'
-        )
+            'Encoding "%s" requested but "%s" received in the '
+            'response header.',
+            charset, header_encoding)
 
     return _try_decode(response.content, header_encoding) \
         or _try_decode(response.content, charset)

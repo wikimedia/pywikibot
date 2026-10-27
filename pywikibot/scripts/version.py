@@ -92,9 +92,9 @@ def main(*args: str) -> None:
         # is_symlink() required for Python 3.12 and below.
         # Otherwise follow_symlinks=True could be used in is_file().
         if not cert.is_file() or cert.is_symlink():
-            pywikibot.info(f'  cacerts: {cert.name} (missing)')
+            pywikibot.info('  cacerts: %s (missing)', cert.name)
         else:
-            pywikibot.info(f'  cacerts: {cert}')
+            pywikibot.info('  cacerts: %s', cert)
 
     pywikibot.info('Python: ' + sys.version)
     pywikibot.info('User-Agent: ' + user_agent(pywikibot.Site()))
@@ -117,9 +117,9 @@ def main(*args: str) -> None:
     for family, usernames in usernames_items:
         if not usernames:
             continue
-        pywikibot.info(f"Usernames for family '{family}':")
+        pywikibot.info("Usernames for family '%s':", family)
         for lang, username in usernames.items():
-            pywikibot.info(f'\t{lang}: {username}')
+            pywikibot.info('\t%s: %s', lang, username)
 
 
 if __name__ == '__main__':

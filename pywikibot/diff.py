@@ -522,7 +522,7 @@ class PatchManager:
                     position = next_hunk_position
                 elif next_hunk:  # nothing entered is silently ignored
                     pywikibot.error(
-                        f'Invalid hunk number "{next_hunk}"')
+                        'Invalid hunk number "%s"', next_hunk)
             elif choice == 'j':
                 assert next_pending is not None
                 position = next_pending
@@ -538,7 +538,7 @@ class PatchManager:
                                + super_hunks[position].split()
                                + super_hunks[position + 1:])
                 pywikibot.info(
-                    f'Split into {len(super_hunk._hunks)} hunks')
+                    'Split into %s hunks', len(super_hunk._hunks))
             else:  # choice == '?':
                 pywikibot.info(
                     '<<purple>>{}<<default>>'.format('\n'.join(

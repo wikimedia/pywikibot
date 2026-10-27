@@ -152,8 +152,8 @@ class LoginManager:
             user = next(data, {'name': None})
         except APIError as e:
             if e.code == 'readapidenied':
-                pywikibot.warning(f"Could not check user '{main_username}' "
-                                  f'exists on {self.site}')
+                pywikibot.warning("Could not check user '%s' exists on %s",
+                                  main_username, self.site)
                 return
             raise
 
@@ -336,7 +336,8 @@ class LoginManager:
                 password=True
             )
         else:
-            pywikibot.info(f'Logging in to {self.site} as {self.login_name}')
+            pywikibot.info('Logging in to %s as %s',
+                           self.site, self.login_name)
 
         try:
             self.login_to_site()
@@ -348,7 +349,7 @@ class LoginManager:
                 error_msg = f'{e.code} on {self.site}: {e.info}'
                 raise NoUsernameError(error_msg)
 
-            pywikibot.error(f'Login failed ({error_code}).')
+            pywikibot.error('Login failed (%s).', error_code)
             if retry:
                 self.password = None
                 return self.login(retry=False)
@@ -437,8 +438,9 @@ class ClientLoginManager(LoginManager):
         if hasattr(self, '_waituntil') \
            and (now := datetime.datetime.now()) < self._waituntil:
             diff = self._waituntil - now
-            pywikibot.warning(f'Too many tries, waiting {diff.seconds}'
-                              ' seconds before retrying.')
+            pywikibot.warning(
+                'Too many tries, waiting %s seconds before retrying.',
+                diff.seconds)
             pywikibot.sleep(diff.seconds)
 
         self.site._loginstatus = LoginStatus.IN_PROGRESS
@@ -480,8 +482,9 @@ class ClientLoginManager(LoginManager):
             if status in ('NeedToken', 'WrongToken', 'badtoken'):
                 # if incorrect login token was used,
                 # force relogin and generate fresh one
-                pywikibot.error(f'{status}: Received incorrect login token.'
-                                ' Forcing re-login.')
+                pywikibot.error(
+                    '%s: Received incorrect login token. Forcing re-login.',
+                    status)
                 # invalidate superior wiki cookies (T224712)
                 pywikibot.data.api._invalidate_superior_cookies(
                     self.site.family)
@@ -618,8 +621,8 @@ class OauthLoginManager(LoginManager):
         :param force: Force to re-authenticate
         """
         if self.access_token is None or force:
-            pywikibot.info(f'Logging in to {self.site} via OAuth consumer '
-                           f'{self.consumer_token[0]}')
+            pywikibot.info('Logging in to %s via OAuth consumer %s',
+                           self.site, self.consumer_token[0])
             consumer_token = mwoauth.ConsumerToken(*self.consumer_token)
             handshaker = mwoauth.Handshaker(
                 self.site.base_url(self.site.path()), consumer_token)
@@ -641,8 +644,8 @@ class OauthLoginManager(LoginManager):
                     return self.login(retry=True, force=force)
                 return False
         else:
-            pywikibot.info(f'Logged in to {self.site} via consumer '
-                           f'{self.consumer_token[0]}')
+            pywikibot.info('Logged in to %s via consumer %s',
+                           self.site, self.consumer_token[0])
             return True
 
     @property

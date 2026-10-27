@@ -107,7 +107,7 @@ class TextEditor:
         # See T102465 for problems relating to using self.editor unparsed.
         editor_cmd = [self.editor] if OSWIN32 else shlex.split(self.editor)
         command = editor_cmd + command + [file_name]
-        pywikibot.log(f'Running editor: {self._concat(command)}')
+        pywikibot.log('Running editor: %s', self._concat(command))
         return command
 
     @staticmethod
@@ -186,8 +186,9 @@ class TextEditor:
             return cmd.strip()
         except OSError as e:
             # Catch any key lookup errors
-            pywikibot.info(f'Unable to detect program for file extension '
-                           f'{extension!r}: {e!r}')
+            pywikibot.info(
+                'Unable to detect program for file extension %r: %r',
+                extension, e)
         return None
 
     @staticmethod

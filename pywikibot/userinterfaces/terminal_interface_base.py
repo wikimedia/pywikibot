@@ -570,7 +570,7 @@ class UI(ABUIC):
         try:
             from pywikibot.userinterfaces import gui
         except ImportError as e:
-            pywikibot.warning(f'Could not load GUI modules: {e}')
+            pywikibot.warning('Could not load GUI modules: %s', e)
             return text
         editor = gui.EditBoxWindow()
         return editor.edit(text, jumpIndex=jumpIndex, highlight=highlight)

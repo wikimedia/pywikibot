@@ -93,7 +93,7 @@ def getversiondict() -> dict[str, str]:
 
     # Git can silently fail, as it may be a nightly.
     if exceptions:  # pragma: no cover
-        pywikibot.debug(f'version algorithm exceptions:\n{exceptions!r}')
+        pywikibot.debug('version algorithm exceptions:\n%r', exceptions)
 
     if isinstance(date, str):
         datestring = date

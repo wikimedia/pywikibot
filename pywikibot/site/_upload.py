@@ -331,8 +331,8 @@ class Uploader:
         ) or state.offset == state.file_size
         if reuse_stash:
             pywikibot.log(
-                'Reused already upload file using filekey '
-                f'"{state.file_key}"')
+                'Reused already upload file using filekey "%s"',
+                state.file_key)
             # TODO: Use sessionkey instead of filekey if necessary
             state.request = self.site._request(parameters={
                 'action': 'upload',
@@ -393,7 +393,7 @@ class Uploader:
         """Transfer chunks until another upload stage is required."""
         assert self.filename is not None
         if state.offset > 0:
-            pywikibot.log(f'Continuing upload from byte {state.offset}')
+            pywikibot.log('Continuing upload from byte %s', state.offset)
 
         chunk = b''
         with open(self.filename, 'rb') as f:
@@ -461,8 +461,8 @@ class Uploader:
         if state.offset == new_offset:
             return False
         pywikibot.log(
-            f'Old offset: {state.offset}; Returned offset: {new_offset}; '
-            f'Chunk size: {len(chunk)}')
+            'Old offset: %s; Returned offset: %s; Chunk size: %s',
+            state.offset, new_offset, len(chunk))
         pywikibot.warning('Attempting to correct automatically from '
                           'offset mismatch error.')
         state.offset = new_offset
@@ -528,8 +528,8 @@ class Uploader:
             new_offset = int(data['offset'])
             if state.offset + len(chunk) != new_offset:
                 pywikibot.log(
-                    f'Old offset: {state.offset}; Returned offset: '
-                    f'{new_offset}; Chunk size: {len(chunk)}')
+                    'Old offset: %s; Returned offset: %s; Chunk size: %s',
+                    state.offset, new_offset, len(chunk))
                 pywikibot.warning('Unexpected offset.')
             state.offset = new_offset
         else:

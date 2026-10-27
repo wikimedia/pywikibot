@@ -214,7 +214,7 @@ def _format_isbn_match(match: re.Match[str], *, strict: bool = True) -> str:
     except stdnum_isbn.ValidationError as e:
         if strict:
             raise
-        pywikibot.log(f'ISBN "{isbn}" validation error: {e}')
+        pywikibot.log('ISBN "%s" validation error: %s', isbn, e)
         return isbn
 
     return stdnum_isbn.format(isbn)
@@ -300,7 +300,8 @@ class CosmeticChangesToolkit:
                 raise
 
             pywikibot.warning(
-                f'Unable to perform "{method.__name__}" on "{self.title}"!')
+                'Unable to perform "%s" on "%s"!',
+                method.__name__, self.title)
             pywikibot.error(e)
 
         return text if result is None else result
@@ -318,8 +319,8 @@ class CosmeticChangesToolkit:
         except Exception as e:
             if self.ignore == CANCEL.PAGE:
                 pywikibot.warning(
-                    f'Skipped "{self.title}", because an error occurred.'
-                )
+                    'Skipped "%s", because an error occurred.',
+                    self.title)
                 pywikibot.error(e)
                 return False
             raise

@@ -235,7 +235,8 @@ class TestParamInfo(DefaultSiteTestCase):
             with self.assertRaises(KeyError):
                 pi.__getitem__('foobar+foobar')
         # The warning message may be different with older MW versions.
-        self.assertIn('API warning (paraminfo): ', w.call_args[0][0])
+        self.assertIn('API warning (paraminfo): ',
+                      w.call_args.args[0] % w.call_args.args[1:])
 
         self.assertNotIn('foobar', pi._paraminfo)
         self.assertIn('main', pi._paraminfo)
@@ -263,7 +264,8 @@ class TestParamInfo(DefaultSiteTestCase):
         ):
             pi.__getitem__('query+foobar')
 
-        self.assertIn('API warning (paraminfo): ', w.call_args[0][0])
+        self.assertIn('API warning (paraminfo): ',
+                      w.call_args.args[0] % w.call_args.args[1:])
 
         with self.assertRaises(KeyError):
             pi.submodules('edit')
@@ -879,10 +881,11 @@ class TestLazyLoginNotExistUsername(TestLazyLoginBase):
         with self.assertRaises(APIError):
             req.submit()
         warning.assert_called_with(
-            'API error readapidenied: '
+            'API error %s: %s', 'readapidenied',
             'You need read permission to use this module.')
         self.assertIn(
-            'Logging in to steward:steward as ', info.call_args[0][0])
+            'Logging in to steward:steward as ',
+            info.call_args.args[0] % info.call_args.args[1:])
 
 
 class TestLazyLoginNoUsername(TestLazyLoginBase):
@@ -901,7 +904,7 @@ class TestLazyLoginNoUsername(TestLazyLoginBase):
         with self.assertRaises(APIError):
             req.submit()
         warning.assert_called_with(
-            'API error readapidenied: '
+            'API error %s: %s', 'readapidenied',
             'You need read permission to use this module.')
 
 

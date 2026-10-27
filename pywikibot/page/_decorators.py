@@ -35,9 +35,9 @@ def allow_asynchronous(func):
             err = edit_err  # edit_err will be deleted in the end of the scope
             link = self.title(as_link=True)
             if do_async:
-                pywikibot.error(f'page {link} not saved due to {err}\n')
-            pywikibot.log(f'Error saving page {link} ({err})\n',
-                          exc_info=True)
+                pywikibot.error('page %s not saved due to %s\n', link, err)
+            pywikibot.log('Error saving page %s (%s)\n',
+                          link, err, exc_info=True)
             if not callback and not do_async:
                 if isinstance(err, PageSaveRelatedError):
                     raise err

@@ -2433,7 +2433,8 @@ class TestPagePreloading(DefaultSiteTestCase):
                 self.assertNotHasAttr(page, '_pageprops')
         if pages:
             self.assertRegex(
-                output_mock.call_args[0][0], r'Retrieving \d pages from ')
+                output_mock.call_args.args[0] % output_mock.call_args.args[1:],
+                r'Retrieving \d pages from ')
 
     def test_preload_templates(self) -> None:
         """Test preloading templates works."""

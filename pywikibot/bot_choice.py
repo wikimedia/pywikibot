@@ -765,9 +765,11 @@ class InteractiveReplace:
             text = self.current_text
             # at the beginning of the link, start red color.
             # at the end of the link, reset the color to default
-            pywikibot.info(text[max(0, rng[0] - self.context): rng[0]]
-                           + f'<<lightred>>{text[rng[0]:rng[1]]}<<default>>'
-                           + text[rng[1]: rng[1] + self.context])
+            pywikibot.info(
+                text[max(0, rng[0] - self.context): rng[0]]
+                + '<<lightred>>%s<<default>>'
+                + text[rng[1]: rng[1] + self.context],
+                text[rng[0]:rng[1]])
         else:
             question += (
                 f'<<lightred>>{self._old.canonical_title()}<<default>> ')

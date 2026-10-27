@@ -576,16 +576,16 @@ class ProofreadPage(pywikibot.Page):
 
         index_page, others = self._index
         if others:
-            pywikibot.warning(f'{self} linked to several Index pages.')
-            pywikibot.info(f"{' ' * 9}{[index_page, *others]!s}")
+            tab = ' ' * 9
+            pywikibot.warning('%s linked to several Index pages.', self)
+            pywikibot.info(tab + str([index_page, *others]))
 
             if index_page:
-                pywikibot.info(
-                    f"{' ' * 9}Selected Index: {index_page}")
-                pywikibot.info(f"{' ' * 9}remaining: {others!s}")
+                pywikibot.info('%sSelected Index: %s', tab, index_page)
+                pywikibot.info('%sremaining: %s', tab, others)
 
         if not index_page:
-            pywikibot.warning(f'Page {self} is not linked to any Index page.')
+            pywikibot.warning('Page %s is not linked to any Index page.', self)
 
         return index_page
 
@@ -657,8 +657,8 @@ class ProofreadPage(pywikibot.Page):
             return self.site.proofread_levels[self.ql]
         except KeyError:
             pywikibot.warning(
-                f'Not valid status set for {self.title(as_link=True)}: '
-                f'quality level = {self.ql}'
+                'Not valid status set for %s: quality level = %s',
+                self.title(as_link=True), self.ql
             )
         return None
 
@@ -864,7 +864,7 @@ class ProofreadPage(pywikibot.Page):
         try:
             response = http.fetch(url, charset='utf-8')
         except Exception:
-            pywikibot.error(f'Error fetching HTML for {self}.')
+            pywikibot.error('Error fetching HTML for %s.', self)
             raise
 
         soup = _bs4_soup(response.text)
@@ -947,20 +947,20 @@ class ProofreadPage(pywikibot.Page):
 
         # wrong link fail with Exceptions
         for retry in range(5, 30, 5):
-            pywikibot.debug(f'{ocr_tool}: get URI {cmd_uri!r}')
+            pywikibot.debug('%s: get URI %r', ocr_tool, cmd_uri)
             try:
                 # OCR sometimes takes more than 45 seconds
                 response = http.fetch(cmd_uri, timeout=120)
             except ReadTimeout as e:
-                pywikibot.warning(f'ReadTimeout {cmd_uri}: {e}')
+                pywikibot.warning('ReadTimeout %s: %s', cmd_uri, e)
             except Exception as e:
-                pywikibot.error(f'"{cmd_uri}": {e}')
+                pywikibot.error('"%s": %s', cmd_uri, e)
                 return True, e
             else:
-                pywikibot.debug(f'{ocr_tool}: {response.text}')
+                pywikibot.debug('%s: %s', ocr_tool, response.text)
                 break
 
-            pywikibot.warning(f'retrying in {retry} seconds ...')
+            pywikibot.warning('retrying in %s seconds ...', retry)
             time.sleep(retry)
         else:
             return True, ReadTimeout('ReadTimeout: Could not perform OCR')
@@ -976,7 +976,7 @@ class ProofreadPage(pywikibot.Page):
             error, _text = False, data['text']
 
         if error:
-            pywikibot.error(f'OCR query {cmd_uri}: {_text}')
+            pywikibot.error('OCR query %s: %s', cmd_uri, _text)
             return error, _text
 
         return error, parser_func(_text)

@@ -216,10 +216,11 @@ class GeneratorsMixin:
                     'type', 'name', 'dim', 'country', 'region', 'globe']
                 rvgen.request['coprimary'] = 'all'
             if not quiet:
-                pywikibot.info(f'Retrieving {len(cache)} pages from {self}.')
+                pywikibot.info('Retrieving %s pages from %s.',
+                               len(cache), self)
 
             for pagedata in rvgen:
-                pywikibot.debug(f'Preloading {pagedata}')
+                pywikibot.debug('Preloading %s', pagedata)
                 try:
                     if (pd_title := pagedata['title']) not in cache:
                         # API always returns a "normalized" title which is
@@ -234,14 +235,17 @@ class GeneratorsMixin:
                                 cache[pd_title] = value
                                 break
                         else:
-                            pywikibot.warning('preloadpages: Query returned '
-                                              f'unexpected title {pd_title!r}')
+                            pywikibot.warning(
+                                'preloadpages: Query returned unexpected '
+                                'title %r', pd_title)
                             continue
 
                 except KeyError:
-                    pywikibot.debug(f"No 'title' in {pagedata}\n"
-                                    f'{pageids=!s}\n'
-                                    f'titles={list(cache)}')
+                    pywikibot.debug(
+                        "No 'title' in %s\n"
+                        'pageids=%s\n'
+                        'titles=%s',
+                        pagedata, pageids, list(cache))
                     continue
 
                 priority, page = cache[pagedata['title']]
@@ -2181,8 +2185,8 @@ class GeneratorsMixin:
                     raise Error(self._patrol_errors[err.code]
                                 .format_map(errdata))
                 pywikibot.debug(
-                    f"protect: Unexpected error code '{err.code}' received."
-                )
+                    "protect: Unexpected error code '%s' received.",
+                    err.code)
                 raise
 
             yield result['patrol']

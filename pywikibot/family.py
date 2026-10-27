@@ -655,7 +655,7 @@ class Family:
                 # Use the code and family instead of the url
                 # This is only creating a Site instance if domain matches
                 site = pywikibot.Site(code, self.name)
-                pywikibot.log(f'Found candidate {site}')
+                pywikibot.log('Found candidate %s', site)
 
                 if path in ('', '/'):  # accept trailing slash
                     return site.code

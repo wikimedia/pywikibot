@@ -58,5 +58,6 @@ class WaitingMixin:
         delay *= 2 ** (self.current_retries - 1)
         delay = min(delay, pywikibot.config.retry_max)
 
-        pywikibot.warning(f'Waiting {delay:.1f} seconds before retrying.')
+        pywikibot.warning(
+            'Waiting %.1f seconds before retrying.', delay)
         pywikibot.sleep(delay)

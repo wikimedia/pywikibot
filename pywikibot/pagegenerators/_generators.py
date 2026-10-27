@@ -209,8 +209,9 @@ def LogeventsPageGenerator(logtype: str | None = None,
         try:
             yield entry.page()
         except KeyError as e:
-            pywikibot.warning('LogeventsPageGenerator: failed to load page '
-                              f'for {entry.data!r}; skipping')
+            pywikibot.warning(
+                'LogeventsPageGenerator: failed to load page for %r; skipping',
+                entry.data)
             pywikibot.error(e)
 
 
@@ -550,7 +551,7 @@ def UserContributionsGenerator(username: str,
     user = pywikibot.User(site, username)
     if not (user.isAnonymous() or user.isRegistered()):
         pywikibot.warning(
-            f'User "{user.username}" does not exist on site "{site}".')
+            'User "%s" does not exist on site "%s".', user.username, site)
 
     gen = (
         contrib.page for contrib in user.contribs(namespaces=namespaces,
@@ -1145,7 +1146,7 @@ def SupersetPageGenerator(query: str,
     try:
         rows = superset.query(query)
     except Exception as e:
-        pywikibot.error(f'Error executing query: {query}\n{e}')
+        pywikibot.error('Error executing query: %s\n%s', query, e)
         return
 
     sites = {}
@@ -1265,10 +1266,10 @@ def YearPageGenerator(start: int = 1, end: int = 2050,
     """
     if site is None:
         site = pywikibot.Site()
-    pywikibot.info(f'Starting with year {start}')
+    pywikibot.info('Starting with year %s', start)
     for i in range(start, end + 1):
         if i % 100 == 0:
-            pywikibot.info(f'Preparing {i}...')
+            pywikibot.info('Preparing %s...', i)
         # There is no year 0
         if i != 0:
             current_year = date.formatYear(site.lang, i)
@@ -1287,7 +1288,7 @@ def DayPageGenerator(start_month: int = 1, end_month: int = 12,
         site = pywikibot.Site()
     lang = site.lang
     first_page = pywikibot.Page(site, date.format_date(start_month, 1, lang))
-    pywikibot.info(f'Starting with {first_page.title(as_link=True)}')
+    pywikibot.info('Starting with %s', first_page.title(as_link=True))
     for month in range(start_month, end_month + 1):
         for day in range(1, calendar.monthrange(year, month)[1] + 1):
             yield pywikibot.Page(

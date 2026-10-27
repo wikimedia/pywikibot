@@ -83,7 +83,7 @@ def _oauth_login(site) -> None:
     login_manager.login()
     identity = login_manager.identity
     if identity is None:
-        pywikibot.error(f'Invalid OAuth info for {site}.')
+        pywikibot.error('Invalid OAuth info for %s.', site)
     elif site.username() != identity['username']:
         pywikibot.error(
             'Logged in on %s via OAuth as %s, but expect as %s',
@@ -91,10 +91,11 @@ def _oauth_login(site) -> None:
     else:
         oauth_token = login_manager.consumer_token + login_manager.access_token
         pywikibot.info(
-            f'Logged in on {site} as {site.username()} via OAuth consumer '
-            f'{consumer_key}\nNOTE: To use OAuth, you need to copy the'
+            'Logged in on %s as %s via OAuth consumer %s\n'
+            'NOTE: To use OAuth, you need to copy the'
             ' following line to your user config file:\n'
-            f'authenticate[{site.hostname()!r}] = {oauth_token}'
+            'authenticate[%r] = %s',
+            site, site.username(), consumer_key, site.hostname(), oauth_token
         )
 
 
@@ -104,8 +105,8 @@ def login_one_site(code: str, family: str, oauth: bool, logout: bool,
     try:
         site = pywikibot.Site(code, family)
     except SiteDefinitionError:
-        pywikibot.error(f'{family}:{code} is not a valid site, '
-                        'please remove it from your user-config')
+        pywikibot.error('%s:%s is not a valid site, '
+                        'please remove it from your user-config', family, code)
         return
 
     if oauth:
@@ -122,11 +123,11 @@ def login_one_site(code: str, family: str, oauth: bool, logout: bool,
 
     user = site.user()
     if user:
-        pywikibot.info(f'Logged in on {site} as {user}.')
+        pywikibot.info('Logged in on %s as %s.', site, user)
     elif logout:
-        pywikibot.info(f'Logged out of {site}.')
+        pywikibot.info('Logged out of %s.', site)
     else:
-        pywikibot.info(f'Not logged in on {site}.')
+        pywikibot.info('Not logged in on %s.', site)
 
 
 def main(*args: str) -> None:
@@ -193,5 +194,6 @@ if __name__ == '__main__':
     start = datetime.datetime.now()
     with suppress(KeyboardInterrupt):
         main()
-    pywikibot.info('\nExecution time: '
-                   f'{(datetime.datetime.now() - start).seconds} seconds')
+    pywikibot.info(
+        '\nExecution time: %s seconds',
+        (datetime.datetime.now() - start).seconds)

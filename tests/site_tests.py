@@ -112,8 +112,9 @@ class TestOAuthUserOverride(PatchingTestCase):
         self.assertTrue(site._oauth_disabled)
         self.assertTrue(site.logged_in())
         info.assert_called_once_with(
-            'OAuth authentication on wikipedia:test uses Pywikibot-oauth; '
-            'ignoring it because -user:Xqt was given.')
+            'OAuth authentication on %s uses %s; '
+            'ignoring it because -user:%s was given.',
+            site, 'Pywikibot-oauth', 'Xqt')
 
     def test_mismatching_configured_oauth_user(self) -> None:
         """Reject an OAuth mismatch without an explicit user override."""

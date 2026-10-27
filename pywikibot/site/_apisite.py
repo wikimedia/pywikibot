@@ -391,8 +391,9 @@ class APISite(
         #       to be increased to 'warning' level once majority
         #       of issues are resolved.
         if self._loginstatus == login.LoginStatus.IN_PROGRESS:
-            pywikibot.log(f'{self!r}.login() called when a previous login was '
-                          f'in progress.')
+            pywikibot.log(
+                '%r.login() called when a previous login was in progress.',
+                self)
 
         # There are several ways that the site may already be
         # logged in, and we do not need to hit the server again.
@@ -430,8 +431,9 @@ class APISite(
                 oauth_user = self.userinfo['name']
                 self._oauth_disabled = True
                 pywikibot.info(
-                    f'OAuth authentication on {self} uses {oauth_user}; '
-                    f'ignoring it because -user:{self.username()} was given.')
+                    'OAuth authentication on %s uses %s; '
+                    'ignoring it because -user:%s was given.',
+                    self, oauth_user, self.username())
                 del self.userinfo
                 self._loginstatus = login.LoginStatus.NOT_ATTEMPTED
                 self.login(autocreate=autocreate, user=user,
@@ -466,12 +468,15 @@ class APISite(
                     return
 
                 pywikibot.error(fill(
-                    f"{self.userinfo['name']} != {self.username()} after "
-                    f'{type(self).__name__}.login() and successful '
-                    f'{type(login_manager).__name__}.login(). You should'
-                    ' probably delete the cookie file "pywikibot-'
-                    f'{self.username()}.lwp" and re-login. You may use the'
-                    ' login script.',
+                    '%s != %s after %s.login() and successful '
+                    '%s.login(). You should probably delete the cookie '
+                    'file "pywikibot-%s.lwp" and re-login. You may use '
+                    'the login script.',
+                    self.userinfo['name'],
+                    self.username(),
+                    type(self).__name__,
+                    type(login_manager).__name__,
+                    self.username(),
                     77
                 ))
 
@@ -713,7 +718,7 @@ class APISite(
             self._userinfo = uidata['query']['userinfo']
             if self._loginstatus != login.LoginStatus.IN_PROGRESS \
                and ('anon' in self._userinfo or not self._userinfo.get('id')):
-                pywikibot.warning(f'No user is logged in on site {self}')
+                pywikibot.warning('No user is logged in on site %s', self)
         return self._userinfo
 
     @userinfo.deleter
@@ -1560,8 +1565,8 @@ class APISite(
                 return pywikibot.Site(url=url, user=self.username(),
                                       interface='DataSite')
             except SiteDefinitionError as e:
-                pywikibot.warning(f'Site "{self}" supports wikibase at '
-                                  f'"{url}", but creation failed: {e}.')
+                pywikibot.warning('Site "%s" supports wikibase at "%s", '
+                                  'but creation failed: %s.', self, url, e)
                 return None
         else:
             assert 'warnings' in data
@@ -2164,7 +2169,8 @@ class APISite(
                     self._dl_errors[err.code].format_map(errdata)
                 ) from None
             pywikibot.debug(
-                f"revdelete: Unexpected error code '{err.code}' received.")
+                "revdelete: Unexpected error code '%s' received.",
+                err.code)
             raise
         else:
             if target:
@@ -2366,7 +2372,8 @@ class APISite(
             params['watchlist'] = watch
         elif watch:
             pywikibot.warning(
-                f"editpage: Invalid watch value '{watch}' ignored.")
+                "editpage: Invalid watch value '%s' ignored.",
+                watch)
         req = self.simple_request(**params)
 
         self.lock_page(page)
@@ -2374,14 +2381,15 @@ class APISite(
             while True:
                 try:
                     response = req.submit()
-                    pywikibot.debug(f'editpage response: {response}')
+                    pywikibot.debug('editpage response: %s', response)
                 except APIError as err:
                     if err.code.endswith('anon') and self.logged_in():
-                        pywikibot.debug(f"editpage: received '{err.code}' "
-                                        f'even though bot is logged in')
+                        pywikibot.debug(
+                            "editpage: received '%s' even though bot is "
+                            'logged in', err.code)
 
                     if err.code == 'abusefilter-warning':
-                        pywikibot.warning(f'{err.info}\nRetrying.')
+                        pywikibot.warning('%s\nRetrying.', err.info)
                         continue
 
                     if err.code in self._ep_errors:
@@ -2406,8 +2414,9 @@ class APISite(
 
                         raise exception(page) from None
 
-                    pywikibot.debug(f'editpage: Unexpected error code '
-                                    f'{err.code!r} received.')
+                    pywikibot.debug(
+                        'editpage: Unexpected error code %r received.',
+                        err.code)
                     raise
 
                 try:
@@ -2420,7 +2429,7 @@ class APISite(
                     if 'nochange' in response['edit']:
                         # null edit, page not changed
                         pywikibot.log(
-                            f'Page {page} saved without any changes.')
+                            'Page %s saved without any changes.', page)
                         return True
 
                     page.latest_revision_id = response['edit']['newrevid']
@@ -2454,8 +2463,9 @@ class APISite(
                             )
                             continue
 
-                        pywikibot.error(f'editpage: unknown CAPTCHA response '
-                                        f'{captcha}, page not saved')
+                        pywikibot.error(
+                            'editpage: unknown CAPTCHA response %s, page '
+                            'not saved', captcha)
                         break
 
                     if 'spamblacklist' in response['edit']:
@@ -2464,15 +2474,17 @@ class APISite(
                     code = response['edit'].get('code')
                     info = response['edit'].get('info')
                     if code is not None and info is not None:
-                        pywikibot.error(f'editpage: {code}\n{info}')
+                        pywikibot.error('editpage: %s\n%s', code, info)
                         break
 
                     pywikibot.error(
-                        f'editpage: unknown failure reason {response}')
+                        'editpage: unknown failure reason %s', response)
                     break
 
-                pywikibot.error(f'editpage: Unknown result code {result!r}'
-                                ' received; page not saved')
+                pywikibot.error(
+                    'editpage: Unknown result code %r received; page not '
+                    'saved',
+                    result)
                 pywikibot.log(str(response))
                 break
 
@@ -2571,21 +2583,21 @@ class APISite(
         self.lock_page(dest)
         try:
             result = req.submit()
-            pywikibot.debug(f'mergehistory response: {result}')
+            pywikibot.debug('mergehistory response: %s', result)
         except APIError as err:
             if err.code in self._mh_errors:
                 on_error = self._mh_errors[err.code]
                 raise Error(on_error.format_map(errdata)) from None
 
             pywikibot.debug(
-                f"mergehistory: Unexpected error code '{err.code}' received")
+                "mergehistory: Unexpected error code '%s' received", err.code)
             raise
         finally:
             self.unlock_page(source)
             self.unlock_page(dest)
 
         if 'mergehistory' not in result:
-            pywikibot.error(f'mergehistory: {result}')
+            pywikibot.error('mergehistory: %s', result)
             raise Error('mergehistory: unexpected response')
 
     # catalog of move errors for use in error messages
@@ -2671,11 +2683,12 @@ class APISite(
         req['from'] = oldtitle  # "from" is a python keyword
         try:
             result = req.submit()
-            pywikibot.debug(f'movepage response: {result}')
+            pywikibot.debug('movepage response: %s', result)
         except APIError as err:
             if err.code.endswith('anon') and self.logged_in():
-                pywikibot.debug(f"movepage: received '{err.code}' even though "
-                                f'bot is logged in')
+                pywikibot.debug(
+                    "movepage: received '%s' even though bot is logged in",
+                    err.code)
 
             if err.code in self._mv_errors:
                 on_error = self._mv_errors[err.code]
@@ -2709,19 +2722,18 @@ class APISite(
                 raise Error(on_error.format_map(errdata)) from None
 
             pywikibot.debug(
-                f"movepage: Unexpected error code '{err.code}' received.")
+                "movepage: Unexpected error code '%s' received.", err.code)
             raise
         finally:
             self.unlock_page(page)
         if 'move' not in result:
-            pywikibot.error(f'movepage: {result}')
+            pywikibot.error('movepage: %s', result)
             raise Error('movepage: unexpected response')
         # TODO: Check for talkmove-error messages
         if 'talkmove-error-code' in result['move']:
             pywikibot.warning(
-                'movepage: Talk page '
-                f'{page.toggleTalkPage().title(as_link=True)} not moved'
-            )
+                'movepage: Talk page %s not moved',
+                page.toggleTalkPage().title(as_link=True))
         return pywikibot.Page(page, newtitle)
 
     # catalog of rollback errors for use in error messages
@@ -2962,7 +2974,7 @@ class APISite(
                     self._dl_errors[err.code].format_map(errdata)
                 ) from None
             pywikibot.debug(
-                f'delete: Unexpected error code {err.code!r} received.')
+                'delete: Unexpected error code %r received.', err.code)
             raise
         else:
             if isinstance(page, pywikibot.page.BasePage):
@@ -3041,7 +3053,7 @@ class APISite(
                     self._dl_errors[err.code].format_map(errdata)
                 ) from None
             pywikibot.debug(
-                f'undelete: Unexpected error code {err.code!r} received.')
+                'undelete: Unexpected error code %r received.', err.code)
             raise
         finally:
             self.unlock_page(page)
@@ -3172,7 +3184,7 @@ class APISite(
                     self._protect_errors[err.code].format_map(errdata)
                 ) from None
             pywikibot.debug(
-                f"protect: Unexpected error code '{err.code}' received.")
+                'protect: Unexpected error code %s received.', err.code)
             raise
         else:
             protection = {}
@@ -3363,7 +3375,7 @@ class APISite(
             result = result['purge']
         except KeyError:
             pywikibot.error(
-                f'purgepages: Unexpected API response:\n{result}')
+                'purgepages: Unexpected API response:\n%s', result)
             return False
         if not all('purged' in page for page in result):
             return False
@@ -3427,7 +3439,7 @@ class APISite(
         """
         if self.is_uploaddisabled():
             pywikibot.error(
-                f'Upload error: Local file uploads are disabled on {self}.')
+                'Upload error: Local file uploads are disabled on %s.', self)
             return False
 
         return Uploader(self, filepage, **kwargs).upload()

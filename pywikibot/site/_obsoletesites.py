@@ -23,7 +23,7 @@ class ClosedSite(APISite):
 
     def _closed_error(self, notice: str = '') -> None:
         """An error instead of pointless API call."""
-        pywikibot.error(f'Site {self.sitename} has been closed. {notice}')
+        pywikibot.error('Site %s has been closed. %s', self.sitename, notice)
 
     def page_restrictions(
             self, page: pywikibot.Page) -> dict[str, tuple[str, str]]:

@@ -93,7 +93,7 @@ class FilePage(Page):
             # see https://gerrit.wikimedia.org/r/c/mediawiki/core/+/533482/
             if 'filemissing' in file_rev:
                 pywikibot.warning(
-                    f"File '{self.title()}' contains missing revisions")
+                    "File '%s' contains missing revisions", self.title())
                 continue
 
             ts_key = pywikibot.Timestamp.fromISOformat(file_rev['timestamp'])
@@ -439,8 +439,8 @@ class FilePage(Page):
         with http.fetch(url, stream=True) as response:
             if response.status_code != HTTPStatus.OK:
                 pywikibot.warning(
-                    f'Unsuccessful request ({response.status_code}): '
-                    f'{response.url}')
+                    'Unsuccessful request (%s): %s',
+                    response.status_code, response.url)
                 return False
 
             with path.open('wb') as f:

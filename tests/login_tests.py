@@ -125,7 +125,7 @@ class TestClientLoginManager(TestCase):
         clock.assert_called_once_with()
         sleep.assert_called_once_with(10)
         warning.assert_called_once_with(
-            'Too many tries, waiting 10 seconds before retrying.')
+            'Too many tries, waiting %s seconds before retrying.', 10)
 
 
 @mock.patch('pywikibot.Site', FakeSite)

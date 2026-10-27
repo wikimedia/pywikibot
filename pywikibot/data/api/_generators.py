@@ -193,8 +193,8 @@ class APIGenerator(APIGeneratorBase, GeneratorWrapper):
         """
         self.query_increment = int(value)
         self.request[self.limit_name] = self.query_increment
-        pywikibot.debug(f'{type(self).__name__}: Set query_increment to '
-                        f'{self.query_increment}.')
+        pywikibot.debug('%s: Set query_increment to %s.',
+                        type(self).__name__, self.query_increment)
 
     def set_maximum_items(self, value: int | str | None) -> None:
         """Set the maximum number of items to be retrieved from the wiki.
@@ -209,10 +209,10 @@ class APIGenerator(APIGeneratorBase, GeneratorWrapper):
             self.limit = int(value)
             if self.query_increment and self.limit < self.query_increment:
                 self.request[self.limit_name] = self.limit
-                pywikibot.debug(f'{type(self).__name__}: Set request item '
-                                f'limit to {self.limit}')
-            pywikibot.debug(f'{type(self).__name__}: Set limit '
-                            f'(maximum_items) to {self.limit}.')
+                pywikibot.debug('%s: Set request item limit to %s',
+                                type(self).__name__, self.limit)
+            pywikibot.debug('%s: Set limit (maximum_items) to %s.',
+                            type(self).__name__, self.limit)
 
     @property
     def generator(self):
@@ -234,12 +234,13 @@ class APIGenerator(APIGeneratorBase, GeneratorWrapper):
         while True:
             # Set the continue parameter for the request
             self.request[self.continue_name] = offset
-            pywikibot.debug(f'{type(self).__name__}: Request: {self.request}')
+            pywikibot.debug('%s: Request: %s',
+                            type(self).__name__, self.request)
             data = self.request.submit()
 
             n_items = len(data[self.data_name])
-            pywikibot.debug(
-                f'{type(self).__name__}: Retrieved {n_items} items')
+            pywikibot.debug('%s: Retrieved %s items',
+                            type(self).__name__, n_items)
             if n_items > 0:
                 for item in data[self.data_name]:
                     # Apply the instance filter function before yielding
@@ -249,14 +250,14 @@ class APIGenerator(APIGeneratorBase, GeneratorWrapper):
                         # Stop iterating if the limit is reached
                         if self.limit is not None and n >= self.limit:
                             pywikibot.debug(
-                                f'{type(self).__name__}: Stopped iterating due'
-                                ' to exceeding item limit.'
-                            )
+                                '%s: Stopped iterating due to exceeding '
+                                'item limit.',
+                                type(self).__name__)
                             return
                 offset += n_items
             else:
-                pywikibot.debug(f'{type(self).__name__}: Stopped iterating'
-                                ' due to empty list in response.')
+                pywikibot.debug('%s: Stopped iterating due to empty list in '
+                                'response.', type(self).__name__)
                 break
 
 
@@ -340,10 +341,9 @@ class QueryGenerator(APIGeneratorBase, GeneratorWrapper):
                     limited_modules.remove(module)
                     break
             pywikibot.log(
-                f'{type(self).__name__}: multiple requested query modules'
-                ' support limits; using the first such module '
-                f"{self.limited_module}' of {self.modules!r}"
-            )
+                '%s: multiple requested query modules support limits; '
+                "using the first such module %s' of %r",
+                type(self).__name__, self.limited_module, self.modules)
 
             # Set limits for all remaining limited modules to max value.
             # Default values will only cause more requests and make the query
@@ -445,9 +445,8 @@ class QueryGenerator(APIGeneratorBase, GeneratorWrapper):
             self.query_limit = limit
         else:
             self.query_limit = min(self.api_limit, limit)
-        pywikibot.debug(
-            f'{type(self).__name__}: Set query_limit to {self.query_limit}.'
-        )
+        pywikibot.debug('%s: Set query_limit to %s.',
+                        type(self).__name__, self.query_limit)
 
     def set_maximum_items(self, value: int | str | None) -> None:
         """Set the maximum number of items to be retrieved from the wiki.
@@ -477,9 +476,8 @@ class QueryGenerator(APIGeneratorBase, GeneratorWrapper):
             limit = int(param['max'])
         if self.api_limit is None or limit < self.api_limit:
             self.api_limit = limit
-            pywikibot.debug(
-                f'{type(self).__name__}: Set query_limit to {self.api_limit}.'
-            )
+            pywikibot.debug('%s: Set query_limit to %s.',
+                            type(self).__name__, self.api_limit)
 
     def support_namespace(self) -> bool:
         """Check if namespace is a supported parameter on this query.
@@ -622,8 +620,8 @@ class QueryGenerator(APIGeneratorBase, GeneratorWrapper):
             else:
                 resultdata = [resultdata[k]
                               for k in sorted(resultdata)]
-        pywikibot.debug(
-            f'{type(self).__name__} received {keys}; limit={self.limit}')
+        pywikibot.debug('%s received %s; limit=%s',
+                        type(self).__name__, keys, self.limit)
         return resultdata
 
     def _extract_results(self, resultdata):
@@ -698,8 +696,8 @@ class QueryGenerator(APIGeneratorBase, GeneratorWrapper):
                 self.data = self.request.submit()
 
             if not self.data or not isinstance(self.data, dict):
-                pywikibot.debug(f'{type(self).__name__}: stopped iteration'
-                                ' because no dict retrieved from API.')
+                pywikibot.debug('%s: stopped iteration because no dict '
+                                'retrieved from API.', type(self).__name__)
                 break
 
             if 'query' in self.data and self.resultkey in self.data['query']:
@@ -720,8 +718,8 @@ class QueryGenerator(APIGeneratorBase, GeneratorWrapper):
                 previous_result_had_data = True
             else:
                 if 'query' not in self.data:
-                    pywikibot.log(f"{type(self).__name__}: 'query' not found"
-                                  ' in API response.')
+                    pywikibot.log("%s: 'query' not found in API response.",
+                                  type(self).__name__)
                     pywikibot.log(str(self.data))
 
                 # if (query-)continue is present, self.resultkey might not have

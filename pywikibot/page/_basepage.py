@@ -1044,8 +1044,9 @@ class BasePage(ComparableMixin):
                         self._catredirect = p.title()
                     else:
                         pywikibot.warning(
-                            f'Category redirect target {p.title(as_link=True)}'
-                            f' on {self.title(as_link=True)} is not a category'
+                            'Category redirect target %s on %s is not a '
+                            'category',
+                            p.title(as_link=True), self.title(as_link=True)
                         )
                 else:
                     pywikibot.warning(
@@ -1552,14 +1553,14 @@ class BasePage(ComparableMixin):
         done = self.site.editpage(self, summary=summary, **kwargs)
         if not done:
             if not quiet:
-                pywikibot.warning(f'Page {link} not saved')
+                pywikibot.warning('Page %s not saved', link)
             raise PageSaveRelatedError(self)
 
         if not self.pageid:
             self.site.loadpageinfo(self)
 
         if not quiet:
-            pywikibot.info(f'Page {link} saved')
+            pywikibot.info('Page %s saved', link)
 
     def _cosmetic_changes_hook(self, summary: str) -> str:
         """The cosmetic changes hook.
@@ -1588,7 +1589,7 @@ class BasePage(ComparableMixin):
 
         old = self.text
         pywikibot.log(
-            f'Cosmetic changes for {family}-{self.site.lang} enabled.')
+            'Cosmetic changes for %s-%s enabled.', family, self.site.lang)
         # cc depends on page directly and via several other imports
         cc_toolkit = CosmeticChangesToolkit(self, ignore=CANCEL.MATCH)
         self.text = cc_toolkit.change(old)
@@ -2192,7 +2193,7 @@ class BasePage(ComparableMixin):
         :param movesubpages: Rename subpages, if applicable.
         """
         if summary is None:
-            pywikibot.info(f'Moving {self} to [[{newtitle}]].')
+            pywikibot.info('Moving %s to [[%s]].', self, newtitle)
             summary = pywikibot.input('Please enter a reason for the move:')
         return self.site.movepage(self, newtitle, summary=summary,
                                   movetalk=movetalk,
@@ -2287,7 +2288,7 @@ class BasePage(ComparableMixin):
             -1       page was marked for deletion
         """
         if summary is None:
-            pywikibot.info(f'Deleting {self.title(as_link=True)}.')
+            pywikibot.info('Deleting %s.', self.title(as_link=True))
             summary = pywikibot.input(
                 'Please enter a reason for the deletion:')
 
@@ -2477,7 +2478,7 @@ class BasePage(ComparableMixin):
         if summary is None:
             warn('Not passing a reason for undelete() is deprecated.',
                  DeprecationWarning, stacklevel=2)
-            pywikibot.info(f'Undeleting {self.title(as_link=True)}.')
+            pywikibot.info('Undeleting %s.', self.title(as_link=True))
             summary = pywikibot.input(
                 'Please enter a reason for the undeletion:')
         self.site.undelete(
@@ -2570,12 +2571,12 @@ class BasePage(ComparableMixin):
                 cats.append(cat)
 
         if not self.has_permission():
-            pywikibot.info(f"Can't edit {self}, skipping it...")
+            pywikibot.info("Can't edit %s, skipping it...", self)
             return False
 
         if old_cat not in cats:
             pywikibot.info(
-                f'{self} is not in category {old_cat.title()}, skipping...'
+                '%s is not in category %s, skipping...', self, old_cat.title()
             )
             return False
 
@@ -2606,17 +2607,17 @@ class BasePage(ComparableMixin):
                 # Make sure that the only way replaceCategoryLinks() can return
                 # a ValueError is in the case of interwiki links to self.
                 pywikibot.info(
-                    f'Skipping {self} because of interwiki link to self')
+                    'Skipping %s because of interwiki link to self', self)
                 return False
 
         if oldtext != newtext:
             try:
                 self.put(newtext, summary, show_diff=show_diff)
             except PageSaveRelatedError as error:
-                pywikibot.info(f'Page {self} not saved: {error}')
+                pywikibot.info('Page %s not saved: %s', self, error)
             except NoUsernameError:
                 pywikibot.info(
-                    f'Page {self} not saved; sysop privileges required.')
+                    'Page %s not saved; sysop privileges required.', self)
             else:
                 return True
 

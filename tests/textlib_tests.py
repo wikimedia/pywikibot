@@ -442,7 +442,7 @@ class TestTemplatesInCategory(TestCase):
         with mock.patch.object(pywikibot, 'warning', autospec=True) as warn:
             textlib.getCategoryLinks('[[Category:nasty{{{!}}]]', self.site)
             warn.assert_called_once_with(
-                'Invalid category title extracted: nasty{{{!}}')
+                'Invalid category title extracted: %s', 'nasty{{{!}}')
 
 
 class TestTemplateParams(TestCase):
@@ -1849,7 +1849,7 @@ class TestGetLanguageLinks(SiteAttributeTestCase):
                                                   self.site)
         m.assert_called_once_with(
             '[getLanguageLinks] Text contains invalid interwiki link '
-            '[[fr:{{PAGENAME}}]].')
+            '[[%s:%s]].', 'fr', '{{PAGENAME}}')
         self.assertEqual({page.title() for page in lang_links.values()},
                          {'Site'})
         self.assertEqual(set(lang_links), self.sites_set - {self.site})

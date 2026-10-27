@@ -51,9 +51,9 @@ class GraphSavingThread(threading.Thread):
                 'interwiki-graphs/' + getFilename(self.origin, fmt))
             if self.graph.write(filename, prog='dot', format=fmt,
                                 encoding='utf-8'):
-                pywikibot.info(f'Graph saved as {filename}')
+                pywikibot.info('Graph saved as %s', filename)
             else:
-                pywikibot.info(f'Graph could not be saved as {filename}')
+                pywikibot.info('Graph could not be saved as %s', filename)
 
 
 class Subject:
@@ -158,7 +158,8 @@ class GraphDrawer:
             # https://sourceforge.net/p/pywikipediabot/bugs/401/
             elif self.graph.get_edge(sourceLabel, targetLabel):
                 pywikibot.error(
-                    f'Tried to create duplicate edge from {refPage} to {page}')
+                    'Tried to create duplicate edge from %s to %s',
+                    refPage, page)
                 # duplicate edges would be bad because then get_edge() would
                 # give a list of edges, not a single edge when we handle the
                 # opposite edge.
@@ -192,7 +193,8 @@ class GraphDrawer:
         For more info see
         https://meta.wikimedia.org/wiki/Interwiki_graphs
         """
-        pywikibot.info(f'Preparing graph for {self.subject.origin.title()}')
+        pywikibot.info(
+            'Preparing graph for %s', self.subject.origin.title())
         # create empty graph
         self.graph = pydot.Dot()
 

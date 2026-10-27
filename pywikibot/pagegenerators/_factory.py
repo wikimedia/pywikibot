@@ -444,7 +444,7 @@ class GeneratorFactory:
                       if start else None)
         except ValueError as err:
             pywikibot.error(
-                f'{err}. Start parameter has wrong format!')
+                '%s. Start parameter has wrong format!', err)
             return None
 
         if end is None:
@@ -454,7 +454,7 @@ class GeneratorFactory:
                 end_ = pywikibot.Timestamp.fromtimestampformat(end)
             except ValueError as err:
                 pywikibot.error(
-                    f'{err}. End parameter has wrong format!')
+                    '%s. End parameter has wrong format!', err)
                 return None
 
         if start_ or end_:
@@ -924,7 +924,7 @@ class GeneratorFactory:
                 for i in self.site.proofread_levels.items()]
             valid_ql = ', '.join(valid_ql_list)
             pywikibot.warning(
-                f'Acceptable values for -ql are:\n    {valid_ql}')
+                'Acceptable values for -ql are:\n    %s', valid_ql)
         self.qualityfilter_list = int_values
         return True
 

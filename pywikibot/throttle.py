@@ -181,7 +181,7 @@ class Throttle:
         """
         global pid
         mysite = self.mysite
-        pywikibot.debug(f'Checking multiplicity: pid = {pid}')
+        pywikibot.debug('Checking multiplicity: pid = %s', pid)
         with self.lock:
             processes = []
             used_pids = set()
@@ -216,8 +216,8 @@ class Throttle:
             self._write_file(processes)
 
             self.process_multiplicity = count
-            pywikibot.log(f'Found {count} {mysite} processes running,'
-                          ' including this one.')
+            pywikibot.log('Found %s %s processes running, including this one.',
+                          count, mysite)
 
     @deprecated('set_delays', since='10.3.0')
     def setDelays(

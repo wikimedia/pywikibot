@@ -74,7 +74,7 @@ def change_base_dir():
             try:
                 new_base.mkdir(mode=pywikibot.config.private_files_permission)
             except Exception as e:
-                pywikibot.error(f'directory creation failed: {e}')
+                pywikibot.error('directory creation failed: %s', e)
                 continue
             pywikibot.info('Created new directory.')
         break
@@ -138,10 +138,10 @@ def get_site_and_lang(
         known_langs = []
 
     if not known_langs:
-        pywikibot.info(f'There were no known site codes found in {fam.name}.')
+        pywikibot.info('There were no known site codes found in %s.', fam.name)
         default_lang = None
     elif len(known_langs) == 1:
-        pywikibot.info(f'The only known site code: {known_langs[0]}')
+        pywikibot.info('The only known site code: %s', known_langs[0])
         default_lang = known_langs[0]
     else:
         if default_lang not in known_langs:
@@ -313,7 +313,7 @@ def input_sections(variant: str,
         if select == 'h':
             answers.pop(-1)
             pywikibot.info(
-                f'The following {variant} setting sections are provided:')
+                'The following %s setting sections are provided:', variant)
             for item in filter(skip, sections):
                 pywikibot.info(item.head)
 
@@ -430,7 +430,7 @@ def create_user_config(
             ),
             encoding='utf-8'
         )
-        pywikibot.info(f"'{f_user}' written.")
+        pywikibot.info("'%s' written.", f_user)
     except BaseException:
         f_user.unlink(missing_ok=True)
         raise
@@ -460,7 +460,7 @@ def save_botpasswords(botpasswords: str,
                 file_mode_checker(path,
                                   mode=config.private_files_permission,
                                   quiet=not content)
-            pywikibot.info(f"'{path}' written.")
+            pywikibot.info("'%s' written.", path)
         except OSError:
             path.unlink(missing_ok=True)
             raise
@@ -478,7 +478,7 @@ def ask_for_dir_change(force: bool) -> tuple[bool, bool]:
     """
     global base_dir
 
-    pywikibot.info(f'\nYour default user directory is "{base_dir}"')
+    pywikibot.info('\nYour default user directory is "%s"', base_dir)
     while True:
         # Show whether file exists
         userfile = file_exists(Path(base_dir) / USER_BASENAME)

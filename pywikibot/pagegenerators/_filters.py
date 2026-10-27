@@ -117,7 +117,7 @@ def PageTitleFilterPageGenerator(
             continue
 
         if config.verbose_output:
-            pywikibot.info(f'Ignoring page {page_title}')
+            pywikibot.info('Ignoring page %s', page_title)
 
 
 def RedirectFilterPageGenerator(
@@ -238,7 +238,7 @@ def SubpageFilterGenerator(generator: Iterable[pywikibot.page.BasePage],
             yield page
         elif show_filtered:
             pywikibot.info(
-                f'Page {page} is a subpage that is too deep. Skipping.')
+                'Page %s is a subpage that is too deep. Skipping.', page)
 
 
 class RegexFilter:
@@ -480,7 +480,7 @@ def UserEditFilterGenerator(
         if bool(contribs[username]) is not bool(skip):  # xor operation
             yield page
         elif show_filtered:
-            pywikibot.info(f'Skipping {page.title(as_link=True)}')
+            pywikibot.info('Skipping %s', page.title(as_link=True))
 
 
 def WikibaseItemFilterPageGenerator(

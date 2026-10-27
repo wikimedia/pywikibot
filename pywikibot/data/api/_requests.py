@@ -264,8 +264,9 @@ class Request(MutableMapping, WaitingMixin):
 
             if not self.site.user() or self.site.username() != username:
                 pywikibot.warning(
-                    f'API write action by unexpected username {username} '
-                    f'commenced.\nuserinfo: {self.site.userinfo!r}')
+                    'API write action by unexpected username %s '
+                    'commenced.\nuserinfo: %r',
+                    username, self.site.userinfo)
 
         # Make sure user is logged in
         if self.write:
@@ -516,8 +517,8 @@ class Request(MutableMapping, WaitingMixin):
                     param_value = formatted_value.encode(self.site.encoding())
                 except Exception:
                     pywikibot.error(
-                        f'_encoded_items: {key!r} could not be encoded as '
-                        f'{self.site.encoding()!r}: {formatted_value!r}')
+                        '_encoded_items: %r could not be encoded as %r: %r',
+                        key, self.site.encoding(), formatted_value)
             assert key.encode('ascii')
             assert isinstance(key, str)
             params[key] = param_value
@@ -550,7 +551,7 @@ class Request(MutableMapping, WaitingMixin):
         if action and config.simulate and (
                 self.write or action in config.actions_to_block):
             pywikibot.info(
-                f'<<black;yellow>>SIMULATION: {action} action blocked.')
+                '<<black;yellow>>SIMULATION: %s action blocked.', action)
             # for more realistic simulation
             if config.simulate is not True:
                 pywikibot.sleep(float(config.simulate))
@@ -695,8 +696,10 @@ class Request(MutableMapping, WaitingMixin):
             else:
                 body = paramstring
 
-        pywikibot.debug(f'API request to {self.site} (uses get: {use_get}):\n'
-                        f'Headers: {headers!r}\nURI: {uri!r}\nBody: {body!r}')
+        pywikibot.debug(
+            'API request to %s (uses get: %s):\nHeaders: %r\nURI: %r'
+            '\nBody: %r',
+            self.site, use_get, headers, uri, body)
         return use_get, uri, body, headers
 
     def _http_request(
@@ -855,7 +858,7 @@ The text message is:
                     with suppress(ValueError):
                         value = int(self[param][0])
                         self[param] = [str(math.ceil(value / 2))]
-                        pywikibot.info(f'Set {param} = {self[param]}')
+                        pywikibot.info('Set %s = %s', param, self[param])
         else:
             return result or {}
 
@@ -865,7 +868,7 @@ The text message is:
     def _relogin(self, message: str = '') -> None:
         """Force re-login and inform user."""
         message += ' Forcing re-login.'
-        pywikibot.error(f'{message.strip()}')
+        pywikibot.error(message.strip())
         self.site._relogin()
 
     def _userinfo_query(self, result) -> bool:
@@ -911,7 +914,7 @@ The text message is:
                 text = warning['html']['*']
             else:
                 pywikibot.warning(
-                    f'API warning ({mod}) of unknown format: {warning}')
+                    'API warning (%s) of unknown format: %s', mod, warning)
                 continue
 
             # multiple warnings are in text separated by a newline
@@ -922,7 +925,7 @@ The text message is:
                                                             single_warning)
                     if handled is None:
                         pywikibot.warning(
-                            f'API warning ({mod}): {single_warning}')
+                            'API warning (%s): %s', mod, single_warning)
                     else:
                         retry = retry or handled
         return retry
@@ -1010,9 +1013,11 @@ The text message is:
         pywikibot.error('Detected MediaWiki API exception %s%s',
                         e, '; retrying' if retry else '; raising')
         param_repr = str(self._params)
-        pywikibot.log(f'MediaWiki exception {class_name} details:\n'
-                      f'          query=\n{pprint.pformat(param_repr)}\n'
-                      f'          response=\n{result}')
+        pywikibot.log(
+            'MediaWiki exception %s details:\n'
+            '          query=\n%s\n'
+            '          response=\n%s',
+            class_name, pprint.pformat(param_repr), result)
         if not retry:
             raise e
 
@@ -1037,7 +1042,7 @@ The text message is:
             return False
 
         if self.site._loginstatus == LoginStatus.IN_PROGRESS:
-            pywikibot.log(f'Login status: {self.site._loginstatus.name}')
+            pywikibot.log('Login status: %s', self.site._loginstatus.name)
             return False
 
         # A login request has a login token instead of a 'token'
@@ -1122,8 +1127,8 @@ The text message is:
             if self.throttle:
                 self.site.throttle(write=self.write)
             else:
-                pywikibot.log(
-                    f"Submitting unthrottled action '{self.action}'.")
+                pywikibot.log("Submitting unthrottled action '%s'.",
+                              self.action)
 
             use_get, uri, body, headers = self._get_request_params(use_get,
                                                                    paramstring)
@@ -1197,8 +1202,8 @@ The text message is:
                 return {'help': {'mime': 'text/plain',
                                  'help': error['help']}}
 
-            pywikibot.warning(f'API error {code}: {info}')
-            pywikibot.log(f'           headers=\n{response.headers}')
+            pywikibot.warning('API error %s: %s', code, info)
+            pywikibot.log('           headers=\n%s', response.headers)
 
             if self._internal_api_error(code, error.copy(), result):
                 continue
@@ -1226,7 +1231,7 @@ The text message is:
             if 'mwoauth-invalid-authorization' in code:
                 msg = f'OAuth authentication for {self.site}: {info}'
                 if 'Nonce already used' in info:
-                    pywikibot.error(f'Retrying failed {msg}')
+                    pywikibot.error('Retrying failed %s', msg)
                     continue
                 raise NoUsernameError(f'Failed {msg}')
 
@@ -1415,13 +1420,14 @@ class CachedRequest(Request):
                 return False
 
             pywikibot.debug(
-                f'{type(self).__name__}: cache ({filename.parent}) hit\n'
-                f'{filename.name}, API request:\n{uniquedescr}')
+                '%s: cache (%s) hit\n%s, API request:\n%s',
+                type(self).__name__, filename.parent,
+                filename.name, uniquedescr)
 
         except OSError:
             pass  # file not found
         except Exception as e:
-            pywikibot.info(f'Could not load cache: {e!r}')
+            pywikibot.info('Could not load cache: %r', e)
         else:
             return True
 
@@ -1446,9 +1452,9 @@ class CachedRequest(Request):
                     tmp_path.unlink()
         except OSError as e:
             if path:
-                pywikibot.warning(f'Could not write cache file {path}: {e}')
+                pywikibot.warning('Could not write cache file %s: %s', path, e)
             else:
-                pywikibot.warning(f'Could not write cache file: {e}')
+                pywikibot.warning('Could not write cache file: %s', e)
 
     def submit(self):
         """Submit cached request."""

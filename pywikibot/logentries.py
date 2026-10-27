@@ -52,7 +52,7 @@ class LogEntry(UserDict):
 
         It also logs debugging information when a key is missing.
         """
-        pywikibot.debug(f'API log entry received:\n{self!r}')
+        pywikibot.debug('API log entry received:\n%r', self)
         hidden = {
             'actionhidden': [
                 'action', 'logpage', 'ns', 'pageid', 'params', 'title',
@@ -82,8 +82,8 @@ class LogEntry(UserDict):
     def __eq__(self, other: Any) -> bool:
         """Compare if self is equal to other."""
         if not isinstance(other, LogEntry):
-            pywikibot.debug(f"'{type(self).__name__}' cannot be compared with "
-                            f"'{type(other).__name__}'")
+            pywikibot.debug("'%s' cannot be compared with '%s'",
+                            type(self).__name__, type(other).__name__)
             return False
 
         return self.logid() == other.logid() and self.site == other.site
@@ -383,7 +383,7 @@ class LogEntryFactory:
         try:
             logtype = logdata['type']
         except KeyError:
-            pywikibot.debug(f'API log entry received:\n{logdata}')
+            pywikibot.debug('API log entry received:\n%s', logdata)
             raise Error("Log entry has no 'type' key")
 
         return LogEntryFactory.get_entry_class(logtype)(logdata, self._site)
