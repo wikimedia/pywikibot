@@ -18,6 +18,7 @@ import json as jsonlib
 import re
 from collections import defaultdict
 from contextlib import suppress
+from copy import copy
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
@@ -278,6 +279,7 @@ class WikibaseEntity:
             if key in ['claims', 'statements']:
                 value.set_on_item(self)
 
+        self.__dict__.pop('_qualifier_reload_required', None)
         return data
 
     def editEntity(
@@ -302,6 +304,8 @@ class WikibaseEntity:
         """
         update_self = False
         if data is None:
+            if getattr(self, '_qualifier_reload_required', False):
+                raise ValueError('Reload the entity before saving local edits')
             data = self.toJSON(diffto=getattr(self, '_content', None))
             # We only want to copy the IDs from the updates
             # if data was not passed in.
@@ -361,6 +365,33 @@ class WikibaseEntity:
                         target_ref_prop = target_ref_grp[ref_propid]
                         for target_ref in target_ref_prop:
                             target_ref.hash = ref_grp['hash']
+
+    def _update_qualifier_edit_cache(
+        self, response: dict, baserevid: int | None
+    ) -> None:
+        """Keep a cached entity read consistent with a qualifier write."""
+        statement = response['claim']
+        revid = response['pageinfo']['lastrevid']
+        self.latest_revision_id = revid
+        content = getattr(self, '_content', None)
+        key = 'claims' if 'claims' in self.DATA_ATTRIBUTES else 'statements'
+        # Wikibase warns when it merges the write into a newer revision.
+        if (content is not None and baserevid is not None
+                and content.get('lastrevid') == baserevid
+                and not response.get('warnings')):
+            groups = content.get(key) or {}
+            prop = statement['mainsnak']['property']
+            for index, previous in enumerate(groups.get(prop, [])):
+                if previous.get('id') == statement['id']:
+                    groups[prop][index] = statement
+                    content['lastrevid'] = revid
+                    return
+
+        # One statement cannot reconstruct a missing or out-of-date baseline.
+        self._qualifier_reload_required = True
+        self.__dict__.pop('_content', None)
+        if isinstance(self, MediaInfo):
+            self.file.clear_cache()
 
     def concept_uri(self) -> str:
         """Return the full concept URI.
@@ -1757,6 +1788,7 @@ class Claim(Property):
         self.target = None
         self.snaktype = 'value'
         self._on_item = None  # The item it's on
+        self._qualifier_parent: Claim | None = None
 
     @property
     def on_item(self) -> WikibaseEntity | None:
@@ -1769,6 +1801,7 @@ class Claim(Property):
         for values in self.qualifiers.values():
             for qualifier in values:
                 qualifier.on_item = item
+                qualifier._qualifier_parent = self
         for source in self.sources:
             for values in source.values():
                 for val in values:
@@ -1777,6 +1810,13 @@ class Claim(Property):
     def _assert_attached(self) -> None:
         if self.on_item is None:
             raise RuntimeError('The claim is not attached to an entity')
+
+    def _assert_current_statement(self) -> None:
+        """Reject a statement replaced by an entity reload."""
+        self._assert_attached()
+        if not any(claim is self
+                   for claim in self.on_item.claims.get(self.getID(), [])):
+            raise ValueError('Reacquire the statement from the current entity')
 
     def _assert_mainsnak(self, message: str) -> None:
         if self.isQualifier:
@@ -2024,11 +2064,19 @@ class Claim(Property):
     ) -> None:
         """Set the target value in the data repository.
 
+        For a saved qualifier, update it on its parent statement. If its
+        hash is missing, reload the entity and reacquire the qualifier.
+        If the entity has no cached baseline or Wikibase merges a concurrent
+        edit, reload the entity before the next implicit editEntity() save.
+
         :param value: The new target value.
         :param snaktype: The new snak type ('value', 'somevalue', or
             'novalue').
         """
         self._assert_attached()
+        if self.isQualifier:
+            self._change_qualifier_target(value, snaktype, **kwargs)
+            return
         if value:
             self.setTarget(value)
 
@@ -2037,6 +2085,36 @@ class Claim(Property):
         # TODO: Re-create the entire item from JSON, not just id
         self.snak = data['claim']['id']
         self.on_item.latest_revision_id = data['pageinfo']['lastrevid']
+
+    def _change_qualifier_target(self, value, snaktype, **kwargs) -> None:
+        """Replace a saved qualifier without mutating it before the write."""
+        parent = self._qualifier_parent
+        if parent is None or not parent.snak or not self.hash:
+            raise ValueError('Reload the statement to edit a saved qualifier')
+
+        entity = self.on_item
+        baserevid = entity.latest_revision_id
+        parent._assert_current_statement()
+
+        prop = self.getID()
+        siblings = parent.qualifiers.get(prop, [])
+        index = next((i for i, q in enumerate(siblings) if q is self), None)
+        if index is None:
+            raise ValueError('Qualifier is no longer on its parent statement')
+        proposed = copy(self)
+        proposed.setSnakType(snaktype)
+        if snaktype != 'value':
+            proposed.target = None
+        elif value is not None:
+            proposed.setTarget(value)
+
+        data = entity.repo.editQualifier(parent, proposed, new=False, **kwargs)
+        # wbsetqualifier removes the old snak and appends the new one.
+        self.hash = data['claim']['qualifiers'][prop][-1]['hash']
+        siblings.append(siblings.pop(index))
+        self.target = proposed.target
+        self.snaktype = proposed.snaktype
+        entity._update_qualifier_edit_cache(data, baserevid)
 
     def getTarget(self):
         """Return the target value of this Claim.
@@ -2084,6 +2162,9 @@ class Claim(Property):
 
         TODO: Is this function really needed?
         """
+        if self.isQualifier:
+            self.changeTarget(snaktype=value or self.getSnakType(), **kwargs)
+            return
         if value:
             self.setSnakType(value)
         self.changeTarget(snaktype=self.getSnakType(), **kwargs)
@@ -2150,19 +2231,29 @@ class Claim(Property):
     def addQualifier(self, qualifier, **kwargs) -> None:
         """Add the given qualifier.
 
+        After reloading the entity, reacquire the statement before adding
+        qualifiers. If the entity has no cached baseline or Wikibase merges
+        a concurrent edit, reload it before the next implicit editEntity().
+
         :param qualifier: The qualifier to add
         :type qualifier: pywikibot.page.Claim
         """
         self._assert_mainsnak('Cannot add qualifiers to a {}')
-        if qualifier.on_item is not None:
+        if (qualifier.on_item is not None
+                or qualifier._qualifier_parent is not None):
             raise ValueError(
                 'The provided Claim instance is already used in an entity')
-        if self.on_item is not None:
-            data = self.on_item.repo.editQualifier(self, qualifier, **kwargs)
-            self.on_item.latest_revision_id = data['pageinfo']['lastrevid']
-            qualifier.on_item = self.on_item
-        qualifier.isQualifier = True
         qualifier_id = qualifier.getID()
+        if self.on_item is not None:
+            baserevid = self.on_item.latest_revision_id
+            self._assert_current_statement()
+            data = self.on_item.repo.editQualifier(self, qualifier, **kwargs)
+            self.on_item._update_qualifier_edit_cache(data, baserevid)
+            saved = data['claim']['qualifiers'][qualifier_id]
+            qualifier.hash = saved[-1]['hash']
+            qualifier.on_item = self.on_item
+        qualifier._qualifier_parent = self
+        qualifier.isQualifier = True
         if qualifier_id in self.qualifiers:
             self.qualifiers[qualifier_id].append(qualifier)
         else:
@@ -2189,6 +2280,8 @@ class Claim(Property):
         for qualifier in qualifiers:
             self.qualifiers[qualifier.getID()].remove(qualifier)
             qualifier.on_item = None
+            qualifier._qualifier_parent = None
+            qualifier.hash = None
 
     def target_equals(self, value) -> bool:
         """Check whether the Claim's target is equal to specified value.

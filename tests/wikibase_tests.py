@@ -947,6 +947,168 @@ class TestClaim(WikidataTestCase):
         self.assertTrue(copy.isReference)
 
 
+class TestQualifierEdit(WikidataTestCase):
+
+    """Test edits to saved qualifiers without writing to a wiki."""
+
+    dry = True
+
+    def setUp(self) -> None:
+        """Load a statement with a saved qualifier and a cached revision."""
+        super().setUp()
+        self.repo = self.get_repo()
+        for attr, value in (('_userinfo', {'rights': ['edit']}),
+                            ('_tokens', {'csrf': 'token'}),
+                            ('entity_sources', lambda: {})):
+            patcher = patch.object(self.repo, attr, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        claim = Claim(self.repo, 'P1', snak='Q1$abc', datatype='string')
+        claim.setTarget('main')
+        qualifier = Claim(self.repo, 'P2', hash='first', datatype='string')
+        qualifier.setTarget('original')
+        claim.addQualifier(qualifier)
+        self.item = ItemPage(self.repo, 'Q1')
+        self.item._content = {'id': 'Q1', 'lastrevid': 1,
+                              'claims': {'P1': [claim.toJSON()]}}
+        self.item.get()
+        self.claim = self.item.claims['P1'][0]
+        self.qualifier = self.claim.qualifiers['P2'][0]
+
+    def test_rejected_change_target(self) -> None:
+        """Rejected edits must preserve both local value and snak type."""
+        qualifier = self.qualifier
+        with patch.object(self.repo, 'simple_request') as request:
+            request.return_value.submit.side_effect = APIError(
+                'editconflict', 'Edit conflict')
+            with self.assertRaises(APIError):
+                qualifier.changeTarget('corrected')
+            with self.assertRaises(APIError):
+                qualifier.changeSnakType('novalue')
+        self.assertEqual(request.call_args.kwargs['action'], 'wbsetqualifier')
+        self.assertEqual(request.call_args.kwargs['snakhash'], 'first')
+        self.assertEqual(qualifier.getTarget(), 'original')
+        self.assertEqual(qualifier.getSnakType(), 'value')
+        self.assertEqual(self.item.latest_revision_id, 1)
+
+    def test_stale_qualifier(self) -> None:
+        """Reloading replaces the parent even when its GUID is unchanged."""
+        with patch.object(self.repo, 'loadcontent', return_value={
+                'Q1': copy.deepcopy(self.item._content)}):
+            self.item.get(force=True)
+        with patch.object(self.repo, 'simple_request') as request:
+            with self.assertRaisesRegex(ValueError, 'Reacquire'):
+                self.qualifier.changeTarget('stale')
+            new = Claim(self.repo, 'P2', datatype='string')
+            new.setTarget('new')
+            with self.assertRaisesRegex(ValueError, 'Reacquire'):
+                self.claim.addQualifier(new)
+            request.assert_not_called()
+        self.assertIsNone(new.on_item)
+        self.assertIsNone(new._qualifier_parent)
+
+    def test_edit_without_baseline(self) -> None:
+        """A qualifier edit must not enable saving stale explicit-edit data."""
+        self.item.labels['en'] = 'Old label'
+        self.item._content['labels'] = self.item.labels.toJSON()
+        fresh = copy.deepcopy(self.item._content)
+        fresh['labels']['en']['value'] = 'New label'
+        fresh['lastrevid'] = 3
+        statement = fresh['claims']['P1'][0]
+        snak = statement['qualifiers']['P2'][0]
+        snak['hash'] = 'second'
+        snak['datavalue']['value'] = 'corrected'
+        with patch.object(self.repo, 'editEntity', return_value={
+                'entity': {'id': 'Q1', 'lastrevid': 2}}):
+            self.item.editLabels({'en': 'New label'})
+        self.assertFalse(hasattr(self.item, '_content'))
+        with patch.object(self.repo, 'simple_request') as request:
+            request.return_value.submit.return_value = {
+                'claim': statement, 'pageinfo': {'lastrevid': 3}}
+            self.qualifier.changeTarget('corrected')
+        self.assertEqual(self.item.latest_revision_id, 3)
+        with patch.object(self.repo, 'editEntity') as write:
+            with self.assertRaisesRegex(ValueError, 'Reload'):
+                self.item.editEntity()
+            write.assert_not_called()
+        with patch.object(self.repo, 'loadcontent',
+                          return_value={'Q1': fresh}):
+            self.item.get()
+        self.assertEqual(self.item.labels['en'], 'New label')
+        with patch.object(self.repo, 'editEntity', return_value={
+                'entity': {'lastrevid': 3}}) as write:
+            self.item.editEntity()
+            self.assertEqual(write.call_args.args[1], {})
+
+    def test_get_after_merged_edit(self) -> None:
+        """A partial edit response cannot attest to other editors' changes."""
+        fresh = copy.deepcopy(self.item._content)
+        fresh['lastrevid'] = 3
+        self.item.labels['de'] = 'Old label'
+        self.item._content['labels'] = self.item.labels.toJSON()
+        fresh['labels'] = {'de': {'language': 'de', 'value': 'Berlin'}}
+        statement = fresh['claims']['P1'][0]
+        snak = statement['qualifiers']['P2'][0]
+        snak['hash'] = 'second'
+        snak['datavalue']['value'] = 'corrected'
+        with patch.object(self.repo, 'simple_request') as request:
+            request.return_value.submit.return_value = {
+                'claim': statement, 'pageinfo': {'lastrevid': 3},
+                'warnings': {'wbsetqualifier': {'messages': [
+                    {'name': 'wikibase-conflict-patched'}]}}}
+            self.qualifier.changeTarget('corrected')
+        with patch.object(self.repo, 'editEntity') as write:
+            with self.assertRaisesRegex(ValueError, 'Reload'):
+                self.item.editEntity()
+            write.assert_not_called()
+        with patch.object(self.repo, 'loadcontent',
+                          return_value={'Q1': fresh}):
+            self.item.get()
+        self.assertEqual(self.item.labels['de'], 'Berlin')
+        with patch.object(self.repo, 'editEntity',
+                          return_value={'entity': {'lastrevid': 3}}) as write:
+            self.item.editEntity()
+            self.assertEqual(write.call_args.args[1], {})
+
+    def test_edit_get_edit(self) -> None:
+        """Read back the confirmed statement and use its new qualifier hash."""
+        sibling = Claim(self.repo, 'P2', datatype='string')
+        sibling.setTarget('unchanged')
+        statement = self.claim.toJSON()
+        first = statement['qualifiers']['P2'][0]
+        other = dict(first, hash='sibling', datavalue={
+            'type': 'string', 'value': 'unchanged'})
+        updated = dict(first, hash='second', datavalue={
+            'type': 'string', 'value': 'corrected'})
+        cleared = {'property': 'P2', 'snaktype': 'novalue', 'hash': 'third'}
+        with patch.object(self.repo, 'simple_request') as request:
+            request.return_value.submit.side_effect = [
+                {'claim': dict(statement, qualifiers={'P2': snaks}),
+                 'pageinfo': {'lastrevid': rev}}
+                for rev, snaks in enumerate(([first, other], [other, updated],
+                                             [other, cleared]), 2)]
+            self.claim.addQualifier(sibling)
+            self.assertEqual(sibling.hash, 'sibling')
+            self.qualifier.changeTarget('corrected')
+            self.item.get()
+            other_q, edited = self.item.claims['P1'][0].qualifiers['P2']
+            self.assertEqual(edited.getTarget(), 'corrected')
+            self.assertEqual(other_q.getTarget(), 'unchanged')
+            edited.changeSnakType('novalue')
+
+        add, edit, clear = (call.kwargs for call in request.call_args_list)
+        self.assertNotIn('snakhash', add)
+        self.assertEqual(edit['claim'], self.claim.snak)
+        self.assertEqual(edit['snakhash'], 'first')
+        self.assertEqual(json.loads(edit['value']), 'corrected')
+        self.assertEqual(clear['snakhash'], 'second')
+        self.assertEqual(clear['baserevid'], 3)
+        self.assertNotIn('value', clear)
+        self.assertEqual(edited.hash, 'third')
+        self.assertEqual(edited.getSnakType(), 'novalue')
+        self.assertEqual(other_q.hash, 'sibling')
+
+
 class TestClaimSetValue(WikidataTestCase):
 
     """Test setting claim values."""
