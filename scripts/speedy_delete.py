@@ -375,7 +375,7 @@ class SpeedyBot(SingleSiteBot, ExistingPageBot):
             local_reasons = i18n.translate(page.site.lang,
                                            self.delete_reasons)
             pywikibot.info()
-            for key in sorted(local_reasons.keys()):
+            for key in sorted(local_reasons):
                 pywikibot.info((key + ':').ljust(8) + local_reasons[key])
             pywikibot.info()
             reason = pywikibot.input(fill(
