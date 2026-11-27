@@ -10,7 +10,7 @@ Parameters:
 
 -limit:n        [int] Specify number of pages to work on where *n* is
                 the maximum number of articles to work on. If not used,
-                all pages are processe.
+                all pages are processed.
 
 -always         Don't be asked every time.
 

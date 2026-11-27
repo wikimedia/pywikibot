@@ -411,7 +411,7 @@ def altlang(lang: str, /) -> tuple[str, ...]:
        Renamed from ``_altlang``.
     .. version-changed:: 11.7
        The *lang* parameter is now positional-only. The function now
-       returns a tuple of fallback anguages instead of a list and no
+       returns a tuple of fallback languages instead of a list and no
        longer includes *lang* itself.
 
     :param lang: The language code

@@ -4,7 +4,7 @@
 #
 # Distributed under the terms of the MIT license.
 #
-"""A generic bot to do data ingestion (batch uploas) of photos or other files.
+"""A generic bot to do data ingestion (batch upload) of photos or other files.
 
 In addition it installs related metadata. The uploading is primarily from a url
 to a wiki-site.

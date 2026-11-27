@@ -502,7 +502,7 @@ def get_welcome_text(site: pywikibot.site.BaseSite, *, sign: str = '') -> str:
     """Return the fully composed welcome text for the given site.
 
     .. version-changed:: 11.0
-       *sign* parameteer was added, return the fully composed welcome text.
+       *sign* parameter was added, return the fully composed welcome text.
 
     :param site: The target site where the script is running.
     :param sign: Signature to use. Required if random_sign is enabled

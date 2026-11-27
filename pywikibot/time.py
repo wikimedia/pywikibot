@@ -95,7 +95,7 @@ class Timestamp(datetime.datetime):
         ts is converted to a datetime naive object representing UTC time.
         String shall be compliant with:
 
-        - Mediwiki timestamp format: ``YYYYMMDDHHMMSS``
+        - MediaWiki timestamp format: ``YYYYMMDDHHMMSS``
         - ISO8601 format: ``YYYY-MM-DD[T ]HH:MM:SS[Z|±HH[MM[SS[.ffffff]]]]``
         - POSIX format: seconds from Unix epoch ``S{1,13}[.ffffff]]``
 
@@ -132,7 +132,7 @@ class Timestamp(datetime.datetime):
     def _from_mw(cls, timestr: str) -> Timestamp:
         """Convert a string in MW format to a Timestamp object.
 
-        Mediwiki timestamp format: YYYYMMDDHHMMSS
+        MediaWiki timestamp format: YYYYMMDDHHMMSS
 
         .. version-added:: 7.5
 

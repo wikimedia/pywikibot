@@ -745,7 +745,7 @@ class TextExtractsMixin:
 
 class FlaggedRevsMixin:
 
-    """APISite mixin for the FlaggesRevs extension.
+    """APISite mixin for the FlaggedRevs extension.
 
     .. version-added:: 11.7
     .. seealso:: :ext:`FlaggedRevs`

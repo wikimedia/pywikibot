@@ -8,8 +8,8 @@
 
 This script is for updating ``_first_upper_exception_dict``.
 
-.. note:: I seems that running under the latest version of Python gives
-   a superse of the older version and should be enough. But this is not
+.. note:: It seems that running under the latest version of Python gives
+   a superset of the older version and should be enough. But this is not
    tested completely.
 
 .. version-added:: 8.4
