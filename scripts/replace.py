@@ -1060,7 +1060,7 @@ def _get_fix(fix_name: str) -> dict[str, Any] | None:
         fix = fixes.fixes[fix_name]
     except KeyError:
         pywikibot.info('Available predefined fixes are: {}'
-                       .format(', '.join(fixes.fixes.keys())))
+                       .format(', '.join(fixes.fixes)))
         if not fixes.user_fixes_loaded:
             pywikibot.info(f'The user fixes file could not be found: '
                            f'{fixes.filename}')
