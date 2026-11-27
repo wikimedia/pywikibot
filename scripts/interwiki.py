@@ -109,7 +109,7 @@ These arguments control miscellaneous bot behaviour:
 
 -hintsonly      The bot does not ask for a page to work on, even if none
                 of the above page sources was specified. This will make
-                the first existing page of -hint or -hinfile slip in as
+                the first existing page of -hint or -hintfile slip in as
                 start page, determining properties like namespace,
                 disambiguation state, and so on. When no existing page
                 is found in the hints, the bot does nothing. Hitting

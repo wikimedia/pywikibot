@@ -234,7 +234,7 @@ class TestPasswordFile(DefaultSiteTestCase):
 
     def test_eval_security(self) -> None:
         """Test security that password file does not use eval() function."""
-        # Note: File-based checks is not supportrd with Python 3.10+.
+        # Note: File-based checks is not supported with Python 3.10+.
         builtins.exploit_value = False
         exploit_code = (
             "__import__('builtins').__dict__"

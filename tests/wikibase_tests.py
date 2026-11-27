@@ -371,7 +371,7 @@ class TestItemLoad(WikidataTestCase):
             ItemPage(wikidata, '')
 
     def test_item_untrimmed_title(self) -> None:
-        """Test intrimmed titles of wikibase items.
+        """Test untrimmed titles of wikibase items.
 
         Spaces in the title should not cause an error.
         """

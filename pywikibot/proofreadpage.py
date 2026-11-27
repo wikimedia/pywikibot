@@ -1100,7 +1100,7 @@ class PurgeRequest(Request):
 
 class IndexPage(pywikibot.Page):
 
-    """Index Page page used in MediaWiki ProofreadPage extension."""
+    """Index page used in MediaWiki ProofreadPage extension."""
 
     INDEX_TEMPLATE = ':MediaWiki:Proofreadpage_index_template'
 

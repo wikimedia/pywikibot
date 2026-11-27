@@ -376,7 +376,7 @@ class DrySite(pywikibot.site.APISite):
         return ns_dict
 
     def linktrail(self) -> str:
-        """Return default linkrail."""
+        """Return default linktrail."""
         return '[a-z]*'
 
     @property

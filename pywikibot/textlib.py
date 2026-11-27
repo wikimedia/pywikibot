@@ -49,7 +49,7 @@ _regex_cache: dict[str, re.Pattern[str]] = {}
 #: two levels of templates are found, this regex will capture from the
 #: beginning of the first ``{{`` to the end of the last ``}}``, with
 #: wikitext between templates as part of the parameters of the first
-#: template in the wikitext. This ensures it fallsback to a safe mode
+#: template in the wikitext. This ensures it falls back to a safe mode
 #: for replaceExcept, as it ensures that any replacement will not occur
 #: within template text.
 #:

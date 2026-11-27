@@ -89,7 +89,7 @@ class TestDjVuFile(TestCase):
             djvu.get_page(1)
 
     def test_whiten_not_existing_page_number(self) -> None:
-        """Test djvu page cannot be whitend if page number is out of range."""
+        """Test djvu page cannot be whitened if page number is out of range."""
         with self.assertRaisesRegex(ValueError, self.err_msg):
             self.djvu.whiten_page(100)
 

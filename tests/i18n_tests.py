@@ -150,7 +150,7 @@ class TestTranslate(TestCase):
     def test_translate_ja(self) -> None:
         """Test localization fallbacks for 'ja' with xdict.
 
-        'ja' key is defined in 'wkisource' sub dict only. Therefore
+        'ja' key is defined in 'wikisource' sub dict only. Therefore
         there is no fallback to the 'wikipedia' entry and the
         localization result is None.
         """
