@@ -2104,9 +2104,9 @@ class APISite(
 
         :raises AbuseFilterDisallowedError: This action has been
             automatically identified as harmful, and therefore disallowed
-        :raises CaptchaError: :ref:`config.solve_captcha
-            <Account Settings>` is False and saving the
-            page requires solving a captcha
+        :raises CaptchaError: Saving requires a CAPTCHA and
+            :ref:`config.solve_captcha <Account Settings>` is False, or
+            requires hCaptcha, which Pywikibot cannot complete.
         :raises CascadeLockedPageError: The page is protected with
             protection cascade
         :raises EditConflictError: An edit conflict occurred

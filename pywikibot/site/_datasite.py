@@ -306,6 +306,8 @@ class DataSite(APISite):
         :keyword Iterable[str] | str tags: Change tags to apply to the
             revision.
         :return: New entity data
+        :raises exceptions.CaptchaError: The edit requires hCaptcha,
+            which Pywikibot cannot complete.
         """
         # this changes the reference to a new object
         data = dict(data)

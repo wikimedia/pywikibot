@@ -78,7 +78,7 @@ the framework::
 
 Error: Base class, all exceptions should the subclass of this class.
 
-  - CaptchaError: Captcha is asked and config.solve_captcha == False
+  - CaptchaError: CAPTCHA solving is disabled or unavailable
   - AutoblockUserError: requested action on a virtual autoblock user not valid
   - InvalidTitleError: Invalid page title
   - NoUsernameError: Username is not in user config file, or it is invalid.
@@ -670,7 +670,14 @@ class Server504Error(ServerError):
 
 class CaptchaError(Error):
 
-    """Captcha is asked and config.solve_captcha == False."""
+    """CAPTCHA solving is disabled or unavailable.
+
+    Raised when a CAPTCHA is required and ``config.solve_captcha`` is
+    False, or an edit requires hCaptcha, which Pywikibot cannot complete.
+
+    .. version-changed:: 12.0
+       Also raised for hCaptcha regardless of ``config.solve_captcha``.
+    """
 
 
 class AutoblockUserError(Error):

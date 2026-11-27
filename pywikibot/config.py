@@ -178,8 +178,9 @@ maximum_GET_length = 255
 # related to this are really because of the network this could be changed.
 enable_GET_without_SSL = False
 
-# Solve captchas in the webbrowser. Setting this to False will result in the
-# exception CaptchaError being thrown if a captcha is encountered.
+# Solve supported CAPTCHAs interactively. Setting this to False raises
+# CaptchaError if a CAPTCHA is encountered. hCaptcha cannot be completed
+# and raises CaptchaError even when this setting is True.
 solve_captcha = True
 
 # Some sites will require password authentication to access the HTML

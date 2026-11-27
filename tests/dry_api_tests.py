@@ -8,9 +8,12 @@
 from __future__ import annotations
 
 import datetime
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+import requests
 
 import pywikibot
 from pywikibot.data.api import (
@@ -19,7 +22,7 @@ from pywikibot.data.api import (
     QueryGenerator,
     Request,
 )
-from pywikibot.exceptions import Error
+from pywikibot.exceptions import APIError, CaptchaError, Error
 from pywikibot.family import Family
 from pywikibot.login import LoginStatus
 from pywikibot.tools import suppress_warnings
@@ -284,6 +287,78 @@ class DryBadTokenTests(DefaultSiteTestCase):
             ):
                 self.assertFalse(req._bad_token('badtoken'))
                 update.assert_not_called()
+
+
+class DryCaptchaTests(DefaultSiteTestCase):
+
+    """Test CAPTCHA failures through the API response processing path."""
+
+    dry = True
+
+    def setUp(self) -> None:
+        """Provide an authenticated user and mock only HTTP transport."""
+        super().setUp()
+        self.site._username = 'myusername'
+        self.site._userinfo = {'name': 'myusername', 'groups': [], 'id': 1}
+        self.response = requests.Response()
+        self.response.status_code = 200
+        patcher = patch.object(Request, '_http_request',
+                               return_value=(self.response, False))
+        self.http_request = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def submit(self, action, result):
+        """Submit a request using a JSON-encoded response fixture."""
+        self.response._content = json.dumps(result).encode('utf-8')
+        request = Request(site=self.site, parameters={'action': action},
+                          use_get=False, throttle=False)
+        return request.submit()
+
+    def test_hcaptcha(self) -> None:
+        """Reject hCaptcha without legacy fields or repeated requests."""
+        for action, solve, reason in (
+            ('edit', True, 'missing-token'),
+            ('wbeditentity', False, 'forceshowcaptcha'),
+        ):
+            captcha = {'type': 'hcaptcha', 'mime': 'application/javascript',
+                       'key': 'site-key', 'error': reason}
+            if action == 'edit':
+                result = {'edit': {'result': 'Failure', 'captcha': captcha}}
+            else:
+                result = {'error': {'code': 'failed-save',
+                                    'info': 'The save has failed.',
+                                    'captcha': captcha}}
+            with (
+                self.subTest(action=action, solve_captcha=solve),
+                patch.object(pywikibot.config, 'solve_captcha', solve),
+            ):
+                self.http_request.reset_mock()
+                with self.assertRaises(CaptchaError) as context:
+                    self.submit(action, result)
+                message = str(context.exception)
+                self.assertIn(
+                    f'hCaptcha is required for this edit on {self.site}',
+                    message)
+                self.assertIn("wiki's web interface", message)
+                self.assertIn('skipcaptcha', message)
+                self.http_request.assert_called_once()
+
+    def test_legacy_captcha(self) -> None:
+        """Leave supported challenges for the existing page edit handler."""
+        result = {'edit': {'result': 'Failure', 'captcha': {
+            'type': 'simple', 'id': '123', 'question': '1+1',
+        }}}
+        self.assertEqual(self.submit('edit', result), result)
+        self.http_request.assert_called_once()
+
+    def test_other_error(self) -> None:
+        """Keep unrelated Wikibase save failures as APIError."""
+        result = {'error': {'code': 'failed-save',
+                            'info': 'The save has failed.'}}
+        with self.assertRaises(APIError) as context:
+            self.submit('wbeditentity', result)
+        self.assertEqual(context.exception.code, 'failed-save')
+        self.http_request.assert_called_once()
 
 
 class DryMimeTests(TestCase):

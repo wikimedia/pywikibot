@@ -34,6 +34,7 @@ from pywikibot.backports import sentinel
 from pywikibot.comms import http
 from pywikibot.data import WaitingMixin
 from pywikibot.exceptions import (
+    CaptchaError,
     Client414Error,
     Error,
     FatalServerError,
@@ -111,7 +112,8 @@ class Request(MutableMapping, WaitingMixin):
 
     Returns a dict containing the JSON data returned by the wiki. Normally,
     one of the dict keys will be equal to the value of the 'action'
-    parameter. Errors are caught and raise an APIError exception.
+    parameter. Errors are caught and raise an APIError exception, or a
+    CaptchaError when an edit requires hCaptcha.
 
     Example:
 
@@ -1070,6 +1072,25 @@ The text message is:
         self.last_error = dict.fromkeys(['code', 'info'])
         super().wait(delay, **kwargs)
 
+    def _raise_for_hcaptcha(self, result: dict[str, Any]) -> None:
+        """Raise an actionable error when an edit requires hCaptcha."""
+        if self.action == 'edit':
+            data = result.get('edit', {})
+            if data.get('result') != 'Failure':
+                return
+        elif self.action.startswith('wb'):
+            data = result.get('error', {})
+        else:
+            return
+
+        captcha = data.get('captcha')
+        if isinstance(captcha, dict) and captcha.get('type') == 'hcaptcha':
+            raise CaptchaError(
+                f'hCaptcha is required for this edit on {self.site}. '
+                'Pywikibot cannot complete hCaptcha. Complete the edit in '
+                "the wiki's web interface. For automated editing, check "
+                "the account's skipcaptcha right on this wiki.")
+
     def submit(self) -> dict:
         """Submit a query and parse the response.
 
@@ -1079,8 +1100,13 @@ The text message is:
         .. version-changed:: 9.0
            Raise :exc:`exceptions.APIError` if the same error comes
            twice in a row within the loop.
+        .. version-changed:: 12.0
+           Raise :exc:`exceptions.CaptchaError` when a page or Wikibase
+           edit requires hCaptcha.
 
         :return: a dict containing data retrieved from api.php
+        :raises CaptchaError: The edit requires hCaptcha, which Pywikibot
+            cannot complete, even if ``config.solve_captcha`` is True.
         """
         self._add_defaults()
         use_get = self._use_get()
@@ -1115,6 +1141,8 @@ The text message is:
 
             if self._handle_warnings(result):
                 continue
+
+            self._raise_for_hcaptcha(result)
 
             if 'error' not in result:
                 return result
