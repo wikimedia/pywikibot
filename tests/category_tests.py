@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import unittest
 from contextlib import suppress
+from unittest import mock
 
 import pywikibot
 from pywikibot.exceptions import IsNotRedirectPageError
@@ -270,6 +271,22 @@ class TestCategoryDryObject(TestCase):
                          '[[Category:Wikipedia categories|]]')
         self.assertEqual(cat_no_sortkey.aslink(''),
                          '[[Category:Wikipedia categories|]]')
+
+    def test_newly_categorized(self) -> None:
+        """Test the newly_categorized method."""
+        site = self.get_site()
+        cat = pywikibot.Category(site, 'Category:Wikipedia categories')
+        with mock.patch.object(
+            cat, 'articles', return_value=iter(['page1', 'page2'])
+        ) as mock_articles:
+            res = list(cat.newly_categorized(total=5, recurse=1))
+            self.assertEqual(res, ['page1', 'page2'])
+            mock_articles.assert_called_once_with(
+                sortby='timestamp',
+                reverse=True,
+                total=5,
+                recurse=1,
+            )
 
 
 class CategoryNewestPages(TestCase):

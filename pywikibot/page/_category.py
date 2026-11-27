@@ -162,6 +162,10 @@ class Category(Page):
         3
         4
 
+        To sort articles by categorization timestamp instead of title,
+        pass ``sortby='timestamp'`` (and ``reverse=True`` for newest
+        additions first), or use :meth:`newly_categorized`.
+
         .. warning:: Categories may have infinite recursions of
            subcategories. If ``recurse`` option is given as ``True`` or
            an ``int`` value and this value is less than
@@ -170,6 +174,7 @@ class Category(Page):
            in such case.
         .. version-changed:: 8.0
            all parameters are keyword arguments only.
+        .. seealso:: :meth:`members`, :meth:`newly_categorized`
 
         :param recurse: If not False or 0, also iterate articles in
             subcategories. If an int, limit recursion to this number of
@@ -366,3 +371,26 @@ class Category(Page):
             assert total is None or total > 0, \
                 'As many items as given in total already returned'
             yield from check_cache(pywikibot.Timestamp.min)
+
+    def newly_categorized(
+        self,
+        *,
+        total: int | None = None,
+        recurse: int | bool = False,
+    ) -> Generator[Page]:
+        """Yield pages in the category ordered by categorization timestamp.
+
+        Yields pages ordered from newest to oldest categorization.
+
+        .. version-added:: 12.0
+
+        :param total: Iterate no more than this number of pages in total.
+        :param recurse: If not False or 0, also iterate articles in
+            subcategories.
+        """
+        return self.articles(
+            sortby='timestamp',
+            reverse=True,
+            total=total,
+            recurse=recurse,
+        )
