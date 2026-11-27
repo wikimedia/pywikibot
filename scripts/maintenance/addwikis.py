@@ -154,7 +154,11 @@ def main(*args: str) -> None:
     wikis = defaultdict(set)
     for arg in args:
         if arg.startswith('-family'):
-            current_family = arg.split(':')[1]
+            current_family = arg.partition(':')[2]
+            if not current_family:
+                pywikibot.bot.suggest_help(
+                    additional_text='No family is specified for -family.')
+                return
         elif arg in ('help', '-h', '-help', '--help'):
             if arg == 'help':
                 issue_deprecation_warning(
