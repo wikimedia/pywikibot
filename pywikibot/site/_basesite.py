@@ -262,7 +262,7 @@ class BaseSite(ComparableMixin):
         .. version-added:: 9.6
         .. seealso:: :attr:`family.Family.codes`
         """
-        return set(self.family.langs.keys())
+        return set(self.family.langs)
 
     def validLanguageLinks(self):  # noqa: N802
         """Return list of language codes to be used in interwiki links."""

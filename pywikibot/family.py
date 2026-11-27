@@ -776,7 +776,7 @@ class Family:
     @classproperty
     def codes(cls) -> set[str]:
         """Get list of codes used by this family."""
-        return set(cls.langs.keys())
+        return set(cls.langs)
 
     @classproperty
     @deprecated('code_aliases', since='10.6.0')

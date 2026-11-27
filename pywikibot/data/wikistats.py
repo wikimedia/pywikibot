@@ -77,7 +77,7 @@ class WikiStats:
     ALL_TABLES = ({MISC_SITES_TABLE} | WMF_MULTILANG_TABLES
                   | OTHER_MULTILANG_TABLES | OTHER_TABLES)
 
-    ALL_KEYS = set(FAMILY_MAPPING.keys()) | ALL_TABLES
+    ALL_KEYS = set(FAMILY_MAPPING) | ALL_TABLES
 
     def __init__(self, url: str = 'https://wikistats.wmcloud.org/') -> None:
         """Initializer."""

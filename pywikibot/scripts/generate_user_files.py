@@ -121,7 +121,7 @@ def get_site_and_lang(
         chosen.
     :return: The family, site code and username
     """
-    known_families = sorted(pywikibot.config.family_files.keys())
+    known_families = sorted(pywikibot.config.family_files)
     if default_family not in known_families:
         default_family = None
     fam = pywikibot.bot.input_list_choice(
@@ -133,7 +133,7 @@ def get_site_and_lang(
     fam = pywikibot.family.Family.load(fam)
     if hasattr(fam, 'langs'):
         codes = [code for code in fam.codes if code in fam.langs]
-        known_langs = codes + sorted(set(fam.langs.keys()).difference(codes))
+        known_langs = codes + sorted(set(fam.langs).difference(codes))
     else:
         known_langs = []
 
