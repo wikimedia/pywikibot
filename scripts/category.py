@@ -905,7 +905,7 @@ class CategoryMoveRobot(CategoryPreprocess):
         pywikibot.info(f'Moving text from {self.oldcat.title()} to '
                        f'{self.newcat.title()}.')
         comma = self.site.mediawiki_message('comma-separator')
-        authors = comma.join(self.oldcat.contributors().keys())
+        authors = comma.join(self.oldcat.contributors())
         template_vars = {'oldcat': self.oldcat.title(), 'authors': authors}
         summary = i18n.twtranslate(self.site, 'category-renamed',
                                    template_vars)
