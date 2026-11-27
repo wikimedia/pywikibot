@@ -237,7 +237,7 @@ class InformationBot(SingleSiteBot, ExistingPageBot):
 
         # remove the other nodes
         for node in nodes[:-1]:
-            node = wikicode.remove(node)
+            wikicode.remove(node)
 
         return True
 
