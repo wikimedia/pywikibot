@@ -572,7 +572,7 @@ class WbTime(WbRepresentation):
         elapsed_seconds = int(self.year * 365.25 * 24 * 60 * 60)
         if self.month > 1:
             elapsed_seconds += self._month_offset[self.month] * 24 * 60 * 60
-            # The greogrian calendar
+            # The Gregorian calendar
             if (self.calendarmodel == 'http://www.wikidata.org/entity/Q1985727'
                 and (self.year % 400 == 0
                      or (self.year % 4 == 0 and self.year % 100 != 0)

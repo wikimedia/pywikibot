@@ -173,7 +173,7 @@ Options (may be omitted):
 
 -async          Run the bot in parallel tasks.
 
-Version historty:
+Version history:
 
 .. version-changed:: 7.6
    Localized variables for the ``archive`` parameter are supported.

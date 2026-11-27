@@ -1149,7 +1149,7 @@ class CheckImagesBot:
     def mini_template_check(self, template) -> bool:
         """Check if template is in allowed licenses or in licenses to skip."""
         # the list_licenses are loaded in the __init__
-        # (not to load them multimple times)
+        # (not to load them multiple times)
         if template in self.licenses:
             self.license_selected = template.title(with_ns=False)
             self.seems_ok = True

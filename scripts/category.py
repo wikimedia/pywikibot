@@ -81,7 +81,7 @@ Options for *move* action:
 Options for *listify* and *tidy* actions:
 
 -namespaces, -namespace, -ns
-              Filter the arcitles in the specified namespaces. Separate
+              Filter the articles in the specified namespaces. Separate
               multiple namespace numbers or names with commas. Examples:
               :samp:`-ns:0,2,4`, :samp:`-ns:Help,MediaWiki`
 

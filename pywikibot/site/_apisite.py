@@ -677,7 +677,7 @@ class APISite(
 
         - :meth:`has_group` to verify the group membership
         - :meth:`has_right` to verify that the user has a given right
-        - :meth:`logged_in` to verify the user is loggend in to a site
+        - :meth:`logged_in` to verify the user is logged in to a site
 
         .. seealso:: :api:`Userinfo`
         .. version-changed:: 8.0
