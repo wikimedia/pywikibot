@@ -151,20 +151,20 @@ class CacheEntry(api.CachedRequest):
                 f'Site() keyword not found at start of key: {self.key}')
 
         site = self.key[0:end + 1]
-        if site[0:5] == 'Site(':
+        if site.startswith('Site('):
             site = 'APISite(' + site.removeprefix('Site(')
 
         username = None
         login_status = None
 
         start = end + 1
-        if self.key[start:start + 5] == 'User(':
+        if self.key.startswith('User(', start):
             # The addition of user to the cache key used:
             #   repr(User)
             # which includes namespaces resulting in:
             #   User(User:<username>)
             # This also accepts User(<username>)
-            if self.key[start:start + 10] == 'User(User:':
+            if self.key.startswith('User(User:', start):
                 start += 10
             else:
                 start += 5
@@ -174,7 +174,7 @@ class CacheEntry(api.CachedRequest):
                 raise ParseError(
                     f'End of User() keyword not found: {self.key}')
             username = self.key[start:end]
-        elif self.key[start:start + 12] == 'LoginStatus(':
+        elif self.key.startswith('LoginStatus(', start):
             end = self.key.index(')', start + 12)
             if not end:
                 raise ParseError(
