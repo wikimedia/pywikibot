@@ -151,7 +151,7 @@ class TemplateRobot(ReplaceBot):
         # get edit summary message if it's empty
         if not self.opt.summary:
             comma = self.site.mediawiki_message('comma-separator')
-            params = {'list': comma.join(self.templates.keys()),
+            params = {'list': comma.join(self.templates),
                       'num': len(self.templates)}
 
             if self.opt.remove:
