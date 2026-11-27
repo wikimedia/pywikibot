@@ -184,7 +184,7 @@ class Photo(pywikibot.FilePage):
         params.update(self.metadata)
         params.update(extraparams or {})
         description = '{{%s\n' % template
-        for key in sorted(params.keys()):
+        for key in sorted(params):
             value = params[key]
             if not key.startswith('_'):
                 description += f'|{key}={self._safe_template_value(value)}\n'
