@@ -356,7 +356,7 @@ def get_base_dir(test_directory: str | os.PathLike[str] | None = None,
             base_dir_cand = []
             home = os.path.expanduser('~')
             if OSWIN32:
-                win_version = int(platform.version().split('.')[0])
+                win_version = int(platform.version().split('.', 1)[0])
                 if win_version == 5:
                     sub_dir = ['Application Data']
                 elif win_version in (6, 10):
