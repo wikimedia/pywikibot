@@ -449,7 +449,7 @@ def _get_translation(lang: str, twtitle: str) -> str | None:
 
     For internal use, don't use it directly.
     """
-    message_bundle = twtitle.split('-')[0]
+    message_bundle = twtitle.split('-', 1)[0]
     transdict = _get_bundle(lang, message_bundle)
     return transdict.get(twtitle)
 
