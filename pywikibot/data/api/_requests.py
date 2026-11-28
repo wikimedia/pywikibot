@@ -943,7 +943,7 @@ The text message is:
         warning, handler, retry = warnings.get(mode, (None, None, None))
         if handler and msg == warning:
             # Only show the first warning part
-            pywikibot.warning(msg.split('.')[0] + '.')
+            pywikibot.warning(msg.split('.', 1)[0] + '.')
             # call the handler
             getattr(self, handler)()
             return retry
