@@ -2339,7 +2339,7 @@ class InterwikiDumps(OptionHandler):
     def delete_dumps(self) -> None:
         """Delete processed dumps."""
         for filename in self.restored_files:
-            tail = os.path.split(filename)[-1]
+            tail = os.path.basename(filename)
             try:
                 os.remove(filename)
             except OSError as e:
