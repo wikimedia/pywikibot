@@ -305,7 +305,7 @@ class PatrolBot(BaseBot):
 
         # simple rule to whitelist any user editing their own userspace
         if self.opt.autopatroluserns and page['ns'] in (2, 3) \
-           and title.partition(':')[2].split('/')[0].startswith(username):
+           and title.partition(':')[2].split('/', 1)[0].startswith(username):
             verbose_output(f'{username} is whitelisted to modify {title}')
             choice = True
 
