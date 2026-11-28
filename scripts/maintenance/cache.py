@@ -182,7 +182,7 @@ class CacheEntry(api.CachedRequest):
             login_status = self.key[start:end + 1]
         # If the key does not contain User(..) or LoginStatus(..),
         # it must be the old key format which only contains Site and params
-        elif self.key[start:start + 3] != "[('":
+        elif not self.key.startswith("[('", start):
             raise ParseError(
                 f'Keyword after Site not recognised: {self.key}...')
 
