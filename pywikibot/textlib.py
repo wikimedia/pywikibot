@@ -159,7 +159,7 @@ def to_ascii_digits(phrase: str,
         return phrase
 
     if langs is None:
-        langs = NON_ASCII_DIGITS.keys()
+        langs = NON_ASCII_DIGITS
     elif isinstance(langs, str):
         langs = [langs]
 
