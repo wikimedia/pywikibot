@@ -100,7 +100,7 @@ class GraphDrawer:
 
     def _octagon_site_set(self) -> set[pywikibot.site.BaseSite]:
         """Build a list of sites with more than one valid page."""
-        page_list = self.subject.found_in.keys()
+        page_list = self.subject.found_in
 
         # Only track sites of normal pages
         each_site = (page.site for page in page_list
