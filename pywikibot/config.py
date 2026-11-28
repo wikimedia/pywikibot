@@ -1111,7 +1111,7 @@ if userinterface_lang is None:
     if userinterface_lang is None or userinterface_lang == 'C':
         userinterface_lang = 'en'
     else:
-        userinterface_lang = userinterface_lang.split('_')[0]
+        userinterface_lang = userinterface_lang.split('_', 1)[0]
 
 # Fix up default site
 if family == 'wikipedia' and mylang == 'language':
