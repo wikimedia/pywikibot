@@ -112,7 +112,7 @@ class InformationBot(SingleSiteBot, ExistingPageBot):
                   if param.name.strip() in self.desc_params]
         if len(params) > 1:
             pywikibot.warning('multiple description parameters found')
-        elif len(params) == 1 and params[0].value.strip() != '':
+        elif len(params) == 1 and params[0].value.strip():
             return params[0]
         return None
 
