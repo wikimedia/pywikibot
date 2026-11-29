@@ -14,11 +14,16 @@ import re
 import urllib.parse
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 from warnings import warn
 
 import pywikibot
+from pywikibot.data import WaitingMixin
 from pywikibot.tools import remove_last_args
+
+
+if TYPE_CHECKING:
+    from requests import Response
 
 
 class WikiBlameMixin:
@@ -47,6 +52,31 @@ class WikiBlameMixin:
 
         if not self.exists():
             raise pywikibot.exceptions.NoPageError(self)
+
+    @staticmethod
+    def _is_retryable_wikihistory_error(
+        err: pywikibot.exceptions.ServerError,
+    ) -> bool:
+        """Return whether a WikiHistory error is a retryable HTTP 503."""
+        if isinstance(err, pywikibot.exceptions.FatalServerError):
+            return False
+
+        status_token = err.unicode.split(maxsplit=1)[:1]
+        return status_token == [str(HTTPStatus.SERVICE_UNAVAILABLE.value)]
+
+    def _fetch_wikihistory(self, url: str) -> Response:
+        """Fetch a WikiHistory URL, retrying HTTP 503 errors with backoff."""
+        waiter = WaitingMixin()
+        while True:
+            try:
+                return cast('Response', pywikibot.comms.http.fetch(url))
+            except pywikibot.exceptions.ServerError as err:
+                if not self._is_retryable_wikihistory_error(err):
+                    raise
+                try:
+                    waiter.wait(site=self.site, uri=url)
+                except pywikibot.exceptions.ApiTimeoutError:
+                    raise err from None
 
     @remove_last_args(['revid', 'date'])  # since 10.1.0
     def authorship(
@@ -79,6 +109,8 @@ class WikiBlameMixin:
            ``main_authors()``.
         .. version-changed:: 10.1
            WikiHistory is used to retrieve authors due to :phab:`T392694`.
+        .. version-changed:: 12.0
+           Retry on HTTP 503 (:exc:`exceptions.ServerError`).
 
         Here are the differences between these two implementations:
 
@@ -137,7 +169,8 @@ class WikiBlameMixin:
         :raise NotImplementedError: unsupported site or unsupported
             namespace.
         :raise NoPageError: The page does not exist.
-        :raise ApiTimeoutError: WikiHistory timeout
+        :raise ApiTimeoutError: WikiHistory timeout.
+        :raise ServerError: HTTP server error from WikiHistory.
         """
         if n and n > 5:
             warn('Only the first 5 authors can be given.', stacklevel=2)
@@ -152,7 +185,7 @@ class WikiBlameMixin:
             url = baseurl + (f'/wiki/getauthors.php?wiki={self.site.code}wiki'
                              f'&page_id={self.pageid}&onlynew={onlynew}')
 
-            r = pywikibot.comms.http.fetch(url)
+            r = self._fetch_wikihistory(url)
             if r.status_code != HTTPStatus.OK:
                 r.raise_for_status()
 
