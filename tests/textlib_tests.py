@@ -1949,6 +1949,20 @@ class TestExtractSections(DefaultSiteTestCase):
                 ValueError, f'{header!r} not found in Section heading'):
             sections.index(header)
 
+    def test_default_site(self) -> None:
+        """Test extract_sections with default site=None (T446482)."""
+        text = "'''Title'''\n\n== Section 1 ==\nContent\n"
+        with mock.patch('pywikibot.Site', return_value=self.site):
+            result = extract_sections(text)
+            self._extract_sections_tests(
+                result, "'''Title'''\n\n",
+                [('== Section 1 ==', '\nContent\n')],
+                title='Title',
+            )
+
+            result_explicit_none = extract_sections(text, None)
+            self.assertEqual(result, result_explicit_none)
+
 
 if __name__ == '__main__':
     with suppress(SystemExit):

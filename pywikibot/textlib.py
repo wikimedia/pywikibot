@@ -1416,9 +1416,15 @@ def extract_sections(
     .. version-changed:: 10.4
        Added custom ``index()``, ``count()`` and ``in`` operator support
        for :attr:`Content.sections`.
+    .. version-changed:: 12.0
+       The *site* parameter falls back to the default site if omitted or
+       None.
 
     :return: The parsed namedtuple.
     """  # noqa: D300, D301
+    if site is None:
+        site = pywikibot.Site()
+
     headings = _extract_headings(text)
     sections = _extract_sections(text, headings)
     # Find header and footer contents
