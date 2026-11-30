@@ -53,10 +53,13 @@ class Category(Page):
         >>> cat.aslink('baz')
         '[[Category:Foo|baz]]'
 
+        .. version-changed:: 12.0
+           Empty string *sort_key* is supported.
+
         :param sort_key: The sort key for the article to be placed in this
             Category; if omitted, default sort key is used.
         """
-        key = sort_key or self.sortKey
+        key = self.sortKey if sort_key is None else sort_key
         title_with_sort_key = self.title(with_section=False)
         if key is not None:
             title_with_sort_key += '|' + key

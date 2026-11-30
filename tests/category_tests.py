@@ -259,6 +259,17 @@ class TestCategoryDryObject(TestCase):
                          '[[Category:Wikipedia categories|Example]]')
         self.assertEqual(cat.aslink(sort_key='Foo'),
                          '[[Category:Wikipedia categories|Foo]]')
+        self.assertEqual(cat.aslink(sort_key=''),
+                         '[[Category:Wikipedia categories|]]')
+        self.assertEqual(cat.aslink(''),
+                         '[[Category:Wikipedia categories|]]')
+
+        cat_no_sortkey = pywikibot.Category(site,
+                                            'Category:Wikipedia categories')
+        self.assertEqual(cat_no_sortkey.aslink(sort_key=''),
+                         '[[Category:Wikipedia categories|]]')
+        self.assertEqual(cat_no_sortkey.aslink(''),
+                         '[[Category:Wikipedia categories|]]')
 
 
 class CategoryNewestPages(TestCase):
