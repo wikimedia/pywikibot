@@ -21,6 +21,8 @@ next_version
 noreferences
 ^^^^^^^^^^^^
 
+* L10N updates
+* Add support for introduction templates. (:phab:`T426895`)
 * Add *-force* option to allow adding reference lists to pages without `<ref>`` tags.
 
 patrol
@@ -31,9 +33,14 @@ patrol
 review
 ^^^^^^
 
-* Script to review or unreview FlaggedRevs pages was added (:phab:`T439954`)
 * Automatic revision review for trusted users via ``-auto`` and
   ``-trusted`` options was added (:phab:`T439954`)
+* Script to review or unreview FlaggedRevs pages was added (:phab:`T439954`)
+
+tracking_param_remover
+^^^^^^^^^^^^^^^^^^^^^^
+
+* Preserve query strings on archive hosts. (:phab:`T410853`)
 
 upload
 ^^^^^^

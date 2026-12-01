@@ -3,10 +3,11 @@ Release 12
 
 **Improvements**
 
+* Various performance, stability, and code quality improvements.
+* L10N updates
 * Add crop support to OCR in :class:`proofreadpage.ProofreadPage`. (:phab:`T443552`)
 * Add missing language mappings for ar, as, mr and ur to
   :attr:`userinterfaces.transliteration.NON_ASCII_DIGITS`. (:phab:`T445470`)
-* Various performance, stability, and code quality improvements.
 * Retry :class:`SPARQL queries<data.sparql.SparqlQuery>` when CentralAuth
   tokens are invalid. (:phab:`T444491`)
 * Explicitly track :mod:`pagegenerators` options. (:phab:`T430137`)
@@ -18,6 +19,9 @@ Release 12
 
 **Bugfixes**
 
+* Support empty sort_key in :meth:`pywikibot.Category.aslink`.  (:phab:`T446519`)
+* Do not refresh tokens for a login request with a bad token. (:phab:`T423001`)
+* Allow empty sort key in :func:`textlib.replaceCategoryInPlace`. (:phab:`T446276`)
 * Clean up empty keys and suppress KeyError in
   :meth:`tools.collections.SizedKeyCollection.remove`. (:phab:`T445740`)
 * Only take a source starting with a URL scheme as URL in :meth:`FilePage.upload()
@@ -74,6 +78,9 @@ Release 12
 
 **Other breaking changes**
 
+* Raise AttributeError instead of KeyError on `__getattr__` with
+  :class:`tools.collections.DataRecord` so that `hasattr()` and `getattr()` work as expected;
+  fix RecursionError when copying. (:phab:`T445740`)
 * Support for MediaWiki <= 1.32 has been dropped. (:phab:`T430457`)
 * Return insertion-ordered plain dictionaries for template parameters from
   :func:`textlib.extract_templates_and_params`,

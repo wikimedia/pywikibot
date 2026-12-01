@@ -62,6 +62,7 @@ C
 ::
 
     Chanakya Kumar Das
+    Chuiimuii ofc
     CodeCat
     Costa Shulyupin
     Christian List
@@ -144,6 +145,7 @@ H
     Harshita
     Harshy
     Hazard-SJ
+    Hridyesh Gupta
     Huji
     Homeboy445
 
@@ -299,6 +301,7 @@ R
     Rik Wade
     Robert Leverington
     Rob W.W. Hooft
+    Rohit Pal
     Rotem Liss
     RoySmith
     Rua
@@ -345,6 +348,7 @@ T
     theopolisme
     Thomas R. Koll
     ThomasV
+    Thiago Fillipe Soares
     timgates42
     Timo Tijhof
     Tony Thomas
