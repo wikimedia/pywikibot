@@ -776,6 +776,41 @@ class TestGetDataHTML(TestCase):
         self.assertEqual(result, 'one <b>two</b>')
         self.assertEqual(parser.textdata, '')
 
+    def test_keeptags_inside_removetags(self) -> None:
+        """Test kept tags inside a removed block are suppressed (T446941)."""
+        res = textlib.removeHTMLParts(
+            'before<div><tt>hi</tt></div>after', removetags=['div'])
+        self.assertEqual(res, 'beforeafter')
+
+    def test_nested_removetags(self) -> None:
+        """Test nested and unclosed removed tags (T446941)."""
+        self.assertEqual(
+            textlib.removeHTMLParts(
+                'a<div><div>inner</div>outer</div>b', removetags=['div']),
+            'ab',
+        )
+        self.assertEqual(
+            textlib.removeHTMLParts(
+                'a<div><span>inner</span>outer</div>b',
+                removetags=['div', 'span']),
+            'ab',
+        )
+        self.assertEqual(
+            textlib.removeHTMLParts(
+                'a<div><span>inner</div>outer',
+                removetags=['div', 'span']),
+            'aouter',
+        )
+
+    def test_kept_and_removed_nested_tag(self) -> None:
+        """Test a tag listed in both keeptags and removetags when nested."""
+        res = textlib.removeHTMLParts(
+            '<div><div>inner</div>outer</div>',
+            keeptags=['div'],
+            removetags=['div'],
+        )
+        self.assertEqual(res, '<div></div>')
+
 
 class TestDisabledParts(DefaultSiteTestCase):
 

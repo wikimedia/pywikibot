@@ -662,6 +662,10 @@ class GetDataHTML(HTMLParser):
     .. version-changed:: 10.3
        Public class now. Added support for removals of tag contents.
 
+    .. version-changed:: 12.0
+       Track nested removed tags with a stack and suppress kept tags
+       inside removed blocks.
+
     .. seealso::
        - :func:`removeHTMLParts`
        - :pylib:`html.parser`
@@ -688,7 +692,7 @@ class GetDataHTML(HTMLParser):
 
         self._textdata: list[str] = []
 
-        self._skiptag: str | None = None
+        self._skiptags: list[str] = []
 
     @property
     def textdata(self) -> str:
@@ -713,7 +717,7 @@ class GetDataHTML(HTMLParser):
     def close(self) -> None:
         """Clean current processing and clear :attr:`textdata`."""
         self._textdata.clear()
-        self._skiptag = None
+        self._skiptags.clear()
         super().close()
 
     def handle_data(self, data: str) -> None:
@@ -724,7 +728,7 @@ class GetDataHTML(HTMLParser):
 
         :param data: The text data between HTML tags.
         """
-        if not self._skiptag:
+        if not self._skiptags:
             self._textdata.append(data)
 
     def handle_starttag(self,
@@ -732,9 +736,9 @@ class GetDataHTML(HTMLParser):
                         attrs: list[tuple[str, str | None]]) -> None:
         """Handle an opening HTML tag.
 
-        Tags listed in *keeptags* are preserved in the output. Tags
-        listed in *removetags* begin a skip block, and their content
-        will be excluded from the output.
+        Tags listed in *keeptags* are preserved in the output unless inside
+        a removed block. Tags listed in *removetags* begin a skip block,
+        and their content will be excluded from the output.
 
         .. version-changed:: 10.3
            Keep tag attributes.
@@ -743,8 +747,7 @@ class GetDataHTML(HTMLParser):
             lowercase.
         :param attrs: A list of (name, value) pairs with tag attributes.
         """
-        if tag in self.keeptags:
-
+        if not self._skiptags and tag in self.keeptags:
             # Reconstruct attributes for preserved tags
             attr_text = ''.join(
                 f' {name}' if value is None else f' {name}="{value}"'
@@ -753,21 +756,23 @@ class GetDataHTML(HTMLParser):
             self._textdata.append(f'<{tag}{attr_text}>')
 
         if tag in self.removetags:
-            self._skiptag = tag
+            self._skiptags.append(tag)
 
     def handle_endtag(self, tag: str) -> None:
         """Handle a closing HTML tag.
 
-        Tags listed in *keeptags* are preserved in the output. A closing
-        tag that matches the currently skipped tag will end the skip
-        block.
+        Tags listed in *keeptags* are preserved in the output unless inside
+        a removed block. A closing tag that matches an active skipped tag
+        ends its skip block.
 
         :param tag: The name of the closing tag.
         """
-        if tag in self.keeptags:
+        if tag in self.removetags and tag in self._skiptags:
+            while self._skiptags.pop() != tag:
+                pass
+
+        if not self._skiptags and tag in self.keeptags:
             self._textdata.append(f'</{tag}>')
-        if tag in self.removetags and tag == self._skiptag:
-            self._skiptag = None
 
 
 def isDisabled(text: str, index: int, tags=None) -> bool:
