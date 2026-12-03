@@ -383,6 +383,26 @@ class User(Page):
         """
         return self.site.is_globally_blocked(self.username)
 
+    def autoconfirmed_timestamp(
+        self,
+        refresh: bool = False,
+    ) -> Timestamp | None:
+        """Return the timestamp when this user became autoconfirmed.
+
+        .. version-added:: 12.0
+        .. seealso::
+           - :meth:`APISite.autoconfirmed_timestamp()
+             <pywikibot.site._apisite.APISite.autoconfirmed_timestamp>`
+
+        :param refresh: Whether cached siteinfo and user properties
+            should be refreshed from the API.
+        :return: Timestamp when this user became autoconfirmed, or
+            ``None`` if not yet autoconfirmed or indeterminate.
+        :raises NotImplementedError: If the wiki's autopromote rule
+            uses unsupported operators or conditions.
+        """
+        return self.site.autoconfirmed_timestamp(self, refresh)
+
     @deprecated_args(force='refresh')  # since 11.9.0
     def isEmailable(self, refresh: bool = False) -> bool:  # noqa: N802
         """Determine whether emails may be sent to this user through MediaWiki.

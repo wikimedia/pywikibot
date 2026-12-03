@@ -83,7 +83,7 @@ from pywikibot.tools.collections import RateLimit
 
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from pywikibot.page import BasePage
 
@@ -864,6 +864,169 @@ class APISite(
         :param refresh: Whether the cache should be discarded.
         """
         return 'locked' in self.get_globaluserinfo(user, refresh)
+
+    @staticmethod
+    def _max_autopromote_edits(cond: dict[str, Any]) -> int:
+        """Validate autopromote rule and return max edit count needed."""
+        if 'operand' in cond:
+            operand = cond['operand']
+            if operand not in ('&', '|'):
+                raise NotImplementedError(
+                    f'Unsupported autopromote operand: {operand!r}')
+            return max(
+                (APISite._max_autopromote_edits(v)
+                 for k, v in cond.items() if k != 'operand'),
+                default=0,
+            )
+
+        condname = cond.get('condname')
+        params = cond.get('params', ())
+        if condname == 'APCOND_EDITCOUNT':
+            return max(int(params[0]) if params else 0, 0)
+        if condname == 'APCOND_AGE_FROM_EDIT':
+            req_age = int(params[0]) if params else 0
+            return 1 if req_age > 0 else 0
+        if condname == 'APCOND_AGE':
+            return 0
+        raise NotImplementedError(
+            f'Unsupported autopromote condition: {condname!r}')
+
+    @staticmethod
+    def _eval_autopromote_condition(
+        cond: dict[str, Any],
+        registration: pywikibot.Timestamp | None,
+        edit_count: int,
+        get_nth_edit: Callable[[int], pywikibot.Timestamp | None],
+    ) -> pywikibot.Timestamp | None:
+        """Evaluate an autopromote rule tree into a promotion timestamp."""
+        immediate = registration or pywikibot.Timestamp(1, 1, 1)
+        if 'operand' in cond:
+            operand = cond['operand']
+            keys = sorted(
+                (k for k in cond if k != 'operand'),
+                key=lambda k: int(k) if str(k).isdigit() else 0,
+            )
+            if operand == '&':
+                met: list[pywikibot.Timestamp] = []
+                for k in keys:
+                    res = APISite._eval_autopromote_condition(
+                        cond[k], registration, edit_count, get_nth_edit)
+                    if res is None:
+                        return None
+                    met.append(res)
+                return max(met) if met else immediate
+            if operand == '|':
+                valid: list[pywikibot.Timestamp] = []
+                for k in keys:
+                    res = APISite._eval_autopromote_condition(
+                        cond[k], registration, edit_count, get_nth_edit)
+                    if res is not None:
+                        valid.append(res)
+                return min(valid) if valid else None
+            raise NotImplementedError(
+                f'Unsupported autopromote operand: {operand!r}')
+
+        condname = cond.get('condname')
+        params = cond.get('params', ())
+        req = int(params[0]) if params else 0
+        if condname == 'APCOND_EDITCOUNT':
+            if req <= 0:
+                return immediate
+            return None if edit_count < req else get_nth_edit(req)
+
+        if condname in ('APCOND_AGE', 'APCOND_AGE_FROM_EDIT'):
+            if req <= 0:
+                return immediate
+            base_ts = (
+                registration if condname == 'APCOND_AGE' else get_nth_edit(1)
+            )
+            if base_ts is None:
+                return None
+            return base_ts + datetime.timedelta(seconds=req)
+
+        raise NotImplementedError(
+            f'Unsupported autopromote condition: {condname!r}')
+
+    def autoconfirmed_timestamp(
+        self,
+        user: pywikibot.User | str | None = None,
+        refresh: bool = False,
+    ) -> pywikibot.Timestamp | None:
+        """Return the timestamp when the user became autoconfirmed.
+
+        Evaluates the wiki's ``autoconfirmed`` rule from
+        ``siprop=autopromote`` using the user's registration time,
+        edit count, and contribution timestamps.
+
+        .. version-added:: 12.0
+        .. seealso::
+           - :meth:`User.autoconfirmed_timestamp()
+             <pywikibot.User.autoconfirmed_timestamp>`
+
+        :param user: User name or :class:`pywikibot.User` object.
+            Defaults to the currently logged-in user.
+        :param refresh: Whether cached siteinfo and user properties
+            should be refreshed from the API.
+        :return: Timestamp when the user became autoconfirmed, or
+            ``None`` if not yet autoconfirmed or indeterminate.
+        :raises NotImplementedError: If the wiki's autopromote rule
+            uses unsupported operators or conditions.
+        """
+        if isinstance(user, pywikibot.User):
+            user_obj = (
+                user if user.site == self
+                else pywikibot.User(self, user.username)
+            )
+        else:
+            username = self.user() if user is None else user
+            if not username:
+                return None
+            user_obj = pywikibot.User(self, username)
+
+        if (not user_obj.username or user_obj.isAnonymous()
+                or user_obj.is_CIDR()):
+            return None
+
+        autopromote = self.siteinfo.get('autopromote', expiry=refresh)
+        if not isinstance(autopromote, dict):
+            return None
+        cond = autopromote.get('autoconfirmed')
+        if not isinstance(cond, dict) or not cond:
+            return None
+
+        max_edits = self._max_autopromote_edits(cond)
+        if not user_obj.isRegistered(refresh):
+            return None
+
+        registration = user_obj.registration()
+        edit_count = user_obj.editCount()
+        contribs: list[pywikibot.Timestamp] | None = None
+
+        def get_nth_edit(n: int) -> pywikibot.Timestamp | None:
+            nonlocal contribs
+            if contribs is None:
+                contribs = [
+                    pywikibot.Timestamp.fromISOformat(c['timestamp'])
+                    for c in self.usercontribs(
+                        user=user_obj.username,
+                        reverse=True,
+                        total=max_edits,
+                        prop='timestamp',
+                    )
+                ]
+            if n < 1 or n > len(contribs):
+                return None
+            return contribs[n - 1]
+
+        result = self._eval_autopromote_condition(
+            cond, registration, edit_count, get_nth_edit)
+        if result is None or result == pywikibot.Timestamp(1, 1, 1):
+            return None
+
+        now = pywikibot.Timestamp.nowutc(with_tz=result.tzinfo is not None)
+        if result > now:
+            return None
+        return result
 
     @deprecated_args(force='refresh')  # since 12.0.0
     def get_searched_namespaces(self, refresh: bool = False) -> set[Namespace]:
