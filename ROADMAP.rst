@@ -3,6 +3,11 @@ Release 12
 
 **Improvements**
 
+* Add :meth:`newly_categorized()<pywikibot.Category.newly_categorized>`  method to
+  :class:`pywikibot.Category`. (:phab:`T440739`)
+* Report hCaptcha edit failures with :exc:`exceptions.CaptchaError`. (:phab:`T444003`)
+* Retry WikiHistory call on :exc:`exceptions.ServerError` with
+  :meth:`WikiBlameMixin.authorship()<page._toolforge.WikiBlameMixin.authorship>`. (:phab:`T446347`)
 * Various performance, stability, and code quality improvements.
 * L10N updates
 * Add crop support to OCR in :class:`proofreadpage.ProofreadPage`. (:phab:`T443552`)
@@ -19,6 +24,9 @@ Release 12
 
 **Bugfixes**
 
+* Fix nested *removetags* and *keeptags* in :class:`textlib.GetDataHTML`. (:phab:`T446941`)
+* Match spaces and unicode whitespace in :func:`textlib.expandmarker`. (:phab:`T446371`)
+* Set default site in :func:`textlib.extract_sections`. (:phab:`T446482`)
 * Support empty sort_key in :meth:`pywikibot.Category.aslink`.  (:phab:`T446519`)
 * Do not refresh tokens for a login request with a bad token. (:phab:`T423001`)
 * Allow empty sort key in :func:`textlib.replaceCategoryInPlace`. (:phab:`T446276`)
