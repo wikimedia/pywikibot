@@ -29,7 +29,7 @@ from pywikibot.userinterfaces.transliteration import NON_ASCII_DIGITS
 
 try:
     import wikitextparser
-except ModuleNotFoundError:
+except ImportError:  # also raised when an imported dependency is unavailable
     try:
         import mwparserfromhell as wikitextparser
     except ModuleNotFoundError as e:
