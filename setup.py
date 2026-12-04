@@ -44,7 +44,7 @@ extra_deps = {
     'Google': ['googlesearch-python >= 1.3.0'],
     'memento': ['memento_client==0.6.1'],
     'wikitextparser': ['wikitextparser>=0.56.4'],
-    'mysql': ['PyMySQL >= 1.1.2'],
+    'mysql': ['PyMySQL >= 1.2.4'],
     # Pillow cannot be installed with GraalPy or PyPy < 3.11
     # T444595: No Pillow wheel for Windows CPython 3.16.
     'Tkinter': [

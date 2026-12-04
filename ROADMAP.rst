@@ -86,6 +86,7 @@ Release 12
 
 **Other breaking changes**
 
+* Require PyMySQL >= 1.2.4 to address security vulnerabilities.
 * Raise AttributeError instead of KeyError on `__getattr__` with
   :class:`tools.collections.DataRecord` so that `hasattr()` and `getattr()` work as expected;
   fix RecursionError when copying. (:phab:`T445740`)
