@@ -87,7 +87,8 @@ Release 12
 **Other breaking changes**
 
 * Mandatory package requirements were updated (``packaging``, ``requests``)
-* Optional package requirements were updated (``PyMySQL``, ``requests-sse``, ``wikitextparser``)
+* Optional package requirements were updated (``beautifulsoup4``, ``PyMySQL``,
+  ``requests-sse``, ``wikitextparser``)
 * Raise AttributeError instead of KeyError on `__getattr__` with
   :class:`tools.collections.DataRecord` so that `hasattr()` and `getattr()` work as expected;
   fix RecursionError when copying. (:phab:`T445740`)

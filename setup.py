@@ -54,7 +54,7 @@ extra_deps = {
         'and (sys_platform != "win32" or python_version != "3.16")',
     ],
     'mwoauth': ['mwoauth>=0.4.0'],
-    'html': ['beautifulsoup4>=4.14.3'],
+    'html': ['beautifulsoup4>=4.15.0'],
     'http': ['fake-useragent >= 2.2.0'],
 }
 
