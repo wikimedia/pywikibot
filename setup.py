@@ -53,14 +53,9 @@ extra_deps = {
         'Pillow>=12.2.0; platform_python_implementation == "CPython" '
         'and (sys_platform != "win32" or python_version != "3.16")',
     ],
-    'mwoauth': [
-        'PyJWT != 2.10.0, != 2.10.1',  # T380270
-        'mwoauth>=0.4.0',
-    ],
+    'mwoauth': ['mwoauth>=0.4.0'],
     'html': ['beautifulsoup4>=4.14.3'],
-    'http': [
-        'fake-useragent >= 2.2.0',
-    ],
+    'http': ['fake-useragent >= 2.2.0'],
 }
 
 # Install every optional dependency except the Tkinter GUI dependencies.

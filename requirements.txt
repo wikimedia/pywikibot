@@ -32,8 +32,6 @@ urllib3<2.7 ; platform_python_implementation == "GraalVM"
 wikitextparser>=3.0.0
 
 # OAuth support
-# Due to T380270 PyJWT must be set
-PyJWT != 2.10.0, != 2.10.1
 mwoauth>=0.4.0
 
 # interwiki_graph.py module and category_graph.py script:
