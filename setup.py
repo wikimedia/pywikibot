@@ -38,12 +38,12 @@ from pathlib import Path
 # ------- setup extra_requires ------- #
 extra_deps = {
     # Core library dependencies
-    'eventstreams': ['requests-sse>=0.5.2'],
+    'eventstreams': ['requests-sse>=0.5.3'],
     'isbn': ['python-stdnum>=2.2'],
     'Graphviz': ['pydot>=4.0.1'],
     'Google': ['googlesearch-python >= 1.3.0'],
     'memento': ['memento_client==0.6.1'],
-    'wikitextparser': ['wikitextparser>=0.56.4'],
+    'wikitextparser': ['wikitextparser>=3.0.0'],
     'mysql': ['PyMySQL >= 1.2.4'],
     # Pillow cannot be installed with GraalPy or PyPy < 3.11
     # T444595: No Pillow wheel for Windows CPython 3.16.
@@ -84,8 +84,8 @@ extra_deps.update({'scripts': [i for k, v in script_deps.items() for i in v]})
 # packages which are mandatory
 dependencies = [
     'mwparserfromhell>=0.7.2',
-    'packaging>=25.0',
-    'requests>=2.32.3',
+    'packaging>=26.4',
+    'requests>=2.34.2',
 ]
 
 
