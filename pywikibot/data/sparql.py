@@ -158,8 +158,8 @@ class SparqlQuery(WaitingMixin):
         url = endpoint._replace(query=query_string).geturl()
         while True:
             try:
-                self.last_response = cast('Response',
-                                          http.fetch(url, headers=headers))
+                response = cast('Response', http.fetch(url, headers=headers))
+                self.last_response = response
             except Timeout:
                 pass
             except ServerError as e:
@@ -167,8 +167,8 @@ class SparqlQuery(WaitingMixin):
                         str(HTTPStatus.INTERNAL_SERVER_ERROR)):
                     raise
             else:
-                if (self.last_response.status_code == HTTPStatus.BAD_REQUEST
-                    and self.last_response.headers.get(
+                if (response.status_code == HTTPStatus.BAD_REQUEST
+                    and response.headers.get(
                         'x-centralauth-status') == INVALID_TOKEN):
                     warning('%s; retrying', INVALID_TOKEN)
                 else:
@@ -176,7 +176,7 @@ class SparqlQuery(WaitingMixin):
             self.wait(uri=url)
 
         try:
-            return self.last_response.json()
+            return response.json()
         except JSONDecodeError:
             # There is no proper error given but server returns HTML page
             # in case login isn't valid so try to guess what the problem is
@@ -184,7 +184,7 @@ class SparqlQuery(WaitingMixin):
             # This could be made more reliable by fixing the backend.
             # Note: only raise error when response starts with HTML,
             # not in case the response otherwise might have it in between
-            strcontent = self.last_response.content.decode()
+            strcontent = response.content.decode()
             if (strcontent.startswith('<!DOCTYPE html>')
                 and urlparse(url).hostname == 'commons-query.wikimedia.org'
                 and ('Special:UserLogin' in strcontent
