@@ -48,10 +48,10 @@ extra_deps = {
     # Pillow cannot be installed with GraalPy or PyPy < 3.11
     # T444595: No Pillow wheel for Windows CPython 3.16.
     'Tkinter': [
-        'Pillow>=12.2.0; platform_python_implementation == "PyPy" '
+        'Pillow>=12.3.0; platform_python_implementation == "PyPy" '
         'and python_version >= "3.11"',
-        'Pillow>=12.2.0; platform_python_implementation == "CPython" '
-        'and (sys_platform != "win32" or python_version != "3.16")',
+        'Pillow>=12.3.0; platform_python_implementation == "CPython" '
+        'and python_version != "3.16"',
     ],
     'mwoauth': ['mwoauth>=0.4.0'],
     'html': ['beautifulsoup4>=4.15.0'],

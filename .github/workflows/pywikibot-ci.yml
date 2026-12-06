@@ -94,8 +94,7 @@ jobs:
           python -m pip install --upgrade pip
           pip --version
           pip install -r dev-requirements.txt
-          if [ "${{ matrix.python-version }}" = "3.13t" ] ||
-             [ "${{ matrix.python-version }}" = "3.16-dev" ]; then
+          if [ "${{ matrix.python-version }}" = "3.13t" ]; then
             pip install '.[all-no-gui]'
           else
             pip install -r requirements.txt
