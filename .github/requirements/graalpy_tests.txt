@@ -1,7 +1,10 @@
 beautifulsoup4
 mwparserfromhell
-packaging
-requests
+
+# update predefined installations
+packaging>=26.4
+requests>=2.34.2
+
 requests[socks]
 wikitextparser
 pytest >= 9.0.3
