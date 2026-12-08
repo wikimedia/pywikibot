@@ -1060,9 +1060,8 @@ class ProofreadPage(pywikibot.Page):
             default is 'wmfOCR'.
         :param lang: Language code (for tesseract/google) or model name
             (for transkribus). Defaults to site language.
-        :param crop: :param crop: Dictionary defining the OCR bounding
-            box with integer pixel values for keys 'x', 'y',
-            'height', and 'width'.
+        :param crop: Dictionary defining the OCR bounding box with
+            integer pixel values for keys 'x', 'y', 'height', and 'width'.
         :return: OCR text for the page.
         :raises TypeError: Wrong ocr_tool keyword arg.
         :raises ValueError: Something went wrong with OCR process.
