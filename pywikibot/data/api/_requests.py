@@ -56,6 +56,34 @@ if TEST_RUNNING:
 
     # lazy load unittest_print to prevent circular imports
 
+# HTTP headers containing sensitive authentication information.
+SENSITIVE_HEADERS = (
+    'authorization',
+    'cookie',
+    'proxy-authorization',
+    'set-cookie',
+    'x-api-key',
+)
+
+# Parameter names containing sensitive information.
+SENSITIVE_PARAMS = (
+    'api_key',
+    'client_key',
+    'code_verifier',
+    'cookie',
+    'credential',
+    'password',
+    'passwd',
+    'private_key',
+    'refresh_token',
+    'retype',
+    'secret',
+    'token',
+)
+
+# Replacement value for redacted parameter values.
+REDACTED = '[REDACTED]'
+
 # Actions that imply database updates on the server, used for various
 # things like throttling or skipping actions when we're in simulation
 # mode
@@ -151,6 +179,10 @@ class Request(MutableMapping, WaitingMixin):
 
     .. version-changed:: 9.0
        *keys* and *items* methods return a view object instead a list
+
+    .. version-changed:: next
+       Redact sensitive request parameters and HTTP headers from debug
+       and error logs.
     """
 
     # To make sure the default value of 'parameters' can be identified.
@@ -516,15 +548,44 @@ class Request(MutableMapping, WaitingMixin):
                 try:
                     param_value = formatted_value.encode(self.site.encoding())
                 except Exception:
+                    log_value = self._redact_data(
+                        {key: formatted_value}, SENSITIVE_PARAMS)[key]
                     pywikibot.error(
                         '_encoded_items: %r could not be encoded as %r: %r',
-                        key, self.site.encoding(), formatted_value)
+                        key, self.site.encoding(), log_value)
             assert key.encode('ascii')
             assert isinstance(key, str)
             params[key] = param_value
         return params
 
-    def _http_param_string(self):
+    @staticmethod
+    def _redact_data(
+        data: dict[str, Any],
+        sensitive_keys: tuple[str, ...],
+    ) -> dict[str, Any]:
+        """Return data with sensitive values redacted.
+
+        Sensitive keys are matched case-insensitively. A key matches
+        if it equals, starts with or ends with a sensitive key.
+
+        .. version-added:: next
+
+        :param data: Data to redact.
+        :param sensitive_keys: Names of sensitive keys
+        :return: A copy of the data with sensitive values replaced
+            by ``REDACTED``.
+        """
+        return {
+            key: (
+                REDACTED
+                if (lower_key := key.lower()).startswith(sensitive_keys)
+                or lower_key.endswith(sensitive_keys)
+                else value
+            )
+            for key, value in data.items()
+        }
+
+    def _http_param_string(self, *, redact: bool = False) -> str:
         """Return the parameters as a HTTP URL query fragment.
 
         URL encodes the parameters provided by _encoded_items()
@@ -533,13 +594,16 @@ class Request(MutableMapping, WaitingMixin):
            CachedRequest objects with equal _params, the result of
            _http_param_string() is not necessarily equal.
         """
-        return encode_url(self._encoded_items())
+        params = self._encoded_items()
+        if redact:
+            params = self._redact_data(params, SENSITIVE_PARAMS)
+        return encode_url(params)
 
     def __str__(self) -> str:
         """Return a string representation."""
         return unquote(self.site.scriptpath()
                        + '/api.php?'
-                       + self._http_param_string())
+                       + self._http_param_string(redact=True))
 
     def __repr__(self) -> str:
         """Return internal representation."""
@@ -677,30 +741,59 @@ class Request(MutableMapping, WaitingMixin):
         headers = dict(container.items())
         return headers, body
 
-    def _get_request_params(self, use_get, paramstring):
-        """Get request parameters."""
-        uri = self.site.apipath()
+    def _get_request_params(
+        self,
+        use_get: bool,
+        paramstring: str
+    ) -> tuple[bool, str, str | bytes | None, dict, str, str]:
+        """Get request parameters.
+
+        .. version-added:: 4.1.1
+        .. version-changed:: next
+           Return an additional redacted logging information.
+
+        :param use_get: If True, use GET; otherwise use POST.
+        :param paramstring: The encoded request parameters.
+        :return: A tuple containing the request method, URI, body,
+            headers, redacted URI and redacted log message.
+
+        :meta public:
+        """
+        uri = log_uri = self.site.apipath()
         if self.mime is not None:
-            (headers, body) = Request._build_mime_request(
+            headers, body = Request._build_mime_request(
                 self._encoded_items(), self.mime)
             use_get = False  # MIME requests require HTTP POST
+            log_body = '<multipart body omitted>'
+            log_msg = f'{log_uri}, {log_body}'
         else:
             headers = {'Content-Type': 'application/x-www-form-urlencoded'}
             if (not config.maximum_GET_length
                     or config.maximum_GET_length < len(paramstring)):
                 use_get = False
 
+            log_paramstring = encode_url(
+                self._redact_data(self._encoded_items(), SENSITIVE_PARAMS))
+
             if use_get:
                 uri = f'{uri}?{paramstring}'
+                log_msg = log_uri = f'{log_uri}?{log_paramstring}'
                 body = None
+                log_body = None
             else:
                 body = paramstring
+                log_body = log_paramstring
+                log_msg = f'{log_uri}, {log_paramstring}'
+
+        log_headers = self._redact_data(headers, SENSITIVE_HEADERS)
 
         pywikibot.debug(
-            'API request to %s (uses get: %s):\nHeaders: %r\nURI: %r'
-            '\nBody: %r',
-            self.site, use_get, headers, uri, body)
-        return use_get, uri, body, headers
+            f'API request to {self.site} (uses get: {use_get}):\n'
+            f'Headers: {log_headers!r}\n'
+            f'URI: {log_uri!r}\n'
+            f'Body: {log_body!r}'
+        )
+        return use_get, uri, body, headers, log_uri, log_msg
 
     def _http_request(
         self,
@@ -708,7 +801,8 @@ class Request(MutableMapping, WaitingMixin):
         uri: str,
         data: dict[str, str | int | float | bool] | None,
         headers: dict[str, str] | None,
-        paramstring: str
+        log_uri: str,
+        log_msg: str,
     ) -> tuple[requests.Response | None, bool]:
         """Send an HTTP GET or POST request with exception handling.
 
@@ -719,9 +813,10 @@ class Request(MutableMapping, WaitingMixin):
         .. note::
            ImportError during request handling will terminate the
            program; it is not propagated as an exception. Any other
-           unexpected exceptions are logged and trigger a wait  before
+           unexpected exceptions are logged and trigger a wait before
            retrying; they are not propagated to the caller.
 
+        .. version-added:: 4.1.1
         .. version-changed:: 8.2
            change the scheme if the previous request didn't have json
            content.
@@ -731,14 +826,19 @@ class Request(MutableMapping, WaitingMixin):
            The scheme swapping introduced in version 8.2 was removed.
            Any :class:`Family<family.Family>` file must provide a
            correct :meth:`protocol()<family.Family.protocol>` method.
+        .. version-changed:: next
+           Added *log_uri* and *log_msg* parameters for redacted logging,
+           replacing the *paramstring* parameter.
 
         :param use_get: If True, send a GET request; otherwise send POST.
         :param uri: The URI path to request on the site.
         :param data: The data to send in the request body (for POST) or
             query string (for GET).
         :param headers: HTTP headers to include in the request.
-        :param paramstring: A string representing the request parameters
-            (used for logging/debug).
+        :param log_uri: A redacted URI for logging and timeout
+            exceptions.
+        :param log_msg: A redacted string containing the request details
+            for logging.
         :return: a tuple containing requests.Response object from
             :func:`comms.http.request` and *use_get* value
 
@@ -777,21 +877,21 @@ class Request(MutableMapping, WaitingMixin):
 
         # TODO: what other exceptions can occur here?
         except Exception:
-            # for any other error on the http request, wait and retry
+            # Unexpected exceptions are logged and trigger a wait before
+            # retrying.
             tb = traceback.format_exc()
-            msg = f'{uri}, {paramstring}'
             if TEST_RUNNING:
                 from tests import unittest_print
                 unittest_print(tb)
-                unittest_print(msg)
+                unittest_print(log_msg)
             else:
                 pywikibot.error(tb)
-                pywikibot.log(msg)
+                pywikibot.log(log_msg)
 
         else:
             return response, use_get
 
-        self.wait(site=self.site, uri=uri)
+        self.wait(site=self.site, uri=log_uri)
         return None, use_get
 
     def _json_loads(self, response: requests.Response) -> dict | None:
@@ -1012,7 +1112,7 @@ The text message is:
 
         pywikibot.error('Detected MediaWiki API exception %s%s',
                         e, '; retrying' if retry else '; raising')
-        param_repr = str(self._params)
+        param_repr = str(self._redact_data(self._params, SENSITIVE_PARAMS))
         pywikibot.log(
             'MediaWiki exception %s details:\n'
             '          query=\n%s\n'
@@ -1130,10 +1230,11 @@ The text message is:
                 pywikibot.log("Submitting unthrottled action '%s'.",
                               self.action)
 
-            use_get, uri, body, headers = self._get_request_params(use_get,
-                                                                   paramstring)
+            use_get, uri, body, headers, log_uri, log_msg = (
+                self._get_request_params(use_get, paramstring)
+            )
             response, use_get = self._http_request(use_get, uri, body, headers,
-                                                   paramstring)
+                                                   log_uri, log_msg)
             if response is None:
                 continue
 
@@ -1203,7 +1304,10 @@ The text message is:
                                  'help': error['help']}}
 
             pywikibot.warning('API error %s: %s', code, info)
-            pywikibot.log('           headers=\n%s', response.headers)
+            pywikibot.log(
+                '           headers=\n%s',
+                self._redact_data(dict(response.headers), SENSITIVE_HEADERS)
+            )
 
             if self._internal_api_error(code, error.copy(), result):
                 continue
@@ -1265,8 +1369,7 @@ The text message is:
 
             # raise error
             try:
-                param_repr = str(self._params)
-                msg = (f'API Error: query=\n{pprint.pformat(param_repr)}\n'
+                msg = (f'API Error: query=\n{log_msg}\n'
                        f'           response=\n{result}')
                 if TEST_RUNNING:
                     from tests import unittest_print

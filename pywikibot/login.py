@@ -285,7 +285,7 @@ class LoginManager:
 
             if not 2 <= (entry_len := len(entry)) <= 4:
                 warn(f'The length of tuple in line {line_len - n} should be 2 '
-                     f'to 4, {entry_len} given ({entry})',
+                     f'to 4, {entry_len} given',
                      _PasswordFileWarning, stacklevel=2)
                 continue
 
