@@ -2063,6 +2063,33 @@ class TestExtractSections(DefaultSiteTestCase):
                 ValueError, f'{header!r} not found in Section heading'):
             sections.index(header)
 
+    def test_section_lookup_ignores_fragment_bidi_marks(self) -> None:
+        """Section lookup follows MediaWiki fragments without editing headings.
+
+        T411307: a heading can contain U+200E while the link fragment does
+        not. U+200C stays part of the heading, because removing it changed
+        text in languages that use ZWNJ.
+        """
+        text = '==== Japanese superhero films\u200e by decade ====\nContent\n'
+        result = extract_sections(text, self.site)
+        sections = result.sections
+        self.assertEqual(
+            sections[0].heading, 'Japanese superhero films\u200e by decade')
+        self.assertIn('Japanese superhero films by decade', sections)
+        self.assertEqual(
+            sections.index('Japanese superhero films by decade'), 0)
+        self.assertEqual(
+            sections.index(('Japanese superhero films by decade', 4)), 0)
+        override = extract_sections('== \u202eHidden ==\n', self.site).sections
+        self.assertEqual(override[0].heading, '\u202eHidden')
+        self.assertIn('Hidden', override)
+
+        zwnj = '== \u0645\u200c\u06cc ==\n'
+        zwnj_sections = extract_sections(zwnj, self.site).sections
+        self.assertEqual(zwnj_sections[0].heading, '\u0645\u200c\u06cc')
+        self.assertIn('\u0645\u200c\u06cc', zwnj_sections)
+        self.assertNotIn('\u0645\u06cc', zwnj_sections)
+
     def test_default_site(self) -> None:
         """Test extract_sections with default site=None (T446482)."""
         text = "'''Title'''\n\n== Section 1 ==\nContent\n"

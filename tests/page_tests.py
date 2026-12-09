@@ -268,6 +268,17 @@ class TestPageGet(DefaultSiteTestCase):
                                     "'Missing' is not a valid section"):
             page._check_section()
 
+    def test_check_section_ignores_lrm_in_heading(self) -> None:
+        """A fragment without U+200E still matches the wikitext heading.
+
+        T411307. The heading text kept by the page is not rewritten.
+        """
+        text = '==== Japanese superhero films\u200e by decade ====\nContent'
+        page = self._page_with_text(
+            'Test#Japanese superhero films by decade', text)
+        page._check_section()
+        self.assertEqual(page.text, text)
+
     def test_check_section_missing_page(self) -> None:
         """Test strict redirect checking preserves a missing target."""
         page = pywikibot.Page(self.site, 'Missing#Section')

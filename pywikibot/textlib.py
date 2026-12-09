@@ -1207,6 +1207,18 @@ class Section(NamedTuple):
         return self.title[level:-level].strip()
 
 
+# MediaWiki TitleParser::splitTitleString removes these from a title and
+# from the section fragment before an anchor is built. ZWNJ (U+200C) and
+# ZWJ (U+200D) are not in this set. Stripping them from the heading text
+# broke languages that use them, which is why that approach was reverted.
+_SECTION_FRAGMENT_BIDI = re.compile('[\u200e\u200f\u202a-\u202e]+')
+
+
+def _section_fragment(heading: str) -> str:
+    """Return a heading as MediaWiki stores it in a section fragment."""
+    return _SECTION_FRAGMENT_BIDI.sub('', heading)
+
+
 class SectionList(list):
 
     """List of :class:`Section` objects with heading/level-aware index().
@@ -1214,7 +1226,14 @@ class SectionList(list):
     Introduced for handling lists of sections with custom lookup by
     :attr:`Section.heading` and :attr:`level<Section.level>`.
 
+    String lookup compares headings after the bidi marks MediaWiki
+    removes from section fragments. :attr:`Section.heading` itself is
+    unchanged, so ZWNJ in the heading text is kept.
+
     .. version-added:: 10.4
+    .. version-changed:: 12.0
+       String and ``(heading, level)`` lookup ignores U+200E, U+200F
+       and U+202A through U+202E. See T411307.
     """
 
     def __contains__(self, value: object) -> bool:
@@ -1242,11 +1261,15 @@ class SectionList(list):
 
         if isinstance(value, tuple) and len(value) == 2:
             heading, level = value
+            fragment = _section_fragment(heading)
             return sum(1 for sec in self
-                       if sec.heading == heading and sec.level == level)
+                       if _section_fragment(sec.heading) == fragment
+                       and sec.level == level)
 
         if isinstance(value, str):
-            return sum(1 for sec in self if sec.heading == value)
+            fragment = _section_fragment(value)
+            return sum(1 for sec in self
+                       if _section_fragment(sec.heading) == fragment)
 
         return super().count(value)
 
@@ -1285,16 +1308,19 @@ class SectionList(list):
 
         if isinstance(value, tuple) and len(value) == 2:
             heading, level = value
+            fragment = _section_fragment(heading)
             for i, sec in enumerate(self[start:stop], start):
-                if sec.heading == heading and sec.level == level:
+                if (_section_fragment(sec.heading) == fragment
+                        and sec.level == level):
                     return i
 
             raise ValueError(
                 f'{value!r} not found in Section headings/levels')
 
         if isinstance(value, str):
+            fragment = _section_fragment(value)
             for i, sec in enumerate(self[start:stop], start):
-                if sec.heading == value:
+                if _section_fragment(sec.heading) == fragment:
                     return i
 
             raise ValueError(f'{value!r} not found in Section headings')
