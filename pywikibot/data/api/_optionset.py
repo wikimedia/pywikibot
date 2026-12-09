@@ -150,8 +150,8 @@ class OptionSet(MutableMapping):
             self._disabled.add(name)
             self._enabled.discard(name)
         elif value is None:
-            if self._site_set and (name not in self._valid_enable
-                                   or name not in self._valid_disable):
+            if (self._site_set and name not in self._valid_enable
+                    and name not in self._valid_disable):
                 raise KeyError(f'Invalid name "{name}"')
             self._enabled.discard(name)
             self._disabled.discard(name)
@@ -170,7 +170,7 @@ class OptionSet(MutableMapping):
             return True
         if name in self._disabled:
             return False
-        if (self._site_set or name in self._valid_enable
+        if (not self._site_set or name in self._valid_enable
                 or name in self._valid_disable):
             return None
         raise KeyError(f'Invalid name "{name}"')

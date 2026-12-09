@@ -321,6 +321,10 @@ class TestOptionSet(TestCase):
         options = api.OptionSet(self.get_site(), 'recentchanges', 'show')
         with self.assertRaisesRegex(KeyError, 'Invalid name "invalid_name"'):
             options.__setitem__('invalid_name', True)
+        with self.assertRaisesRegex(KeyError, 'Invalid name "invalid_name"'):
+            _ = options['invalid_name']
+        self.assertNotIn('invalid_name', options)
+        self.assertIsNone(options['anon'])
         with self.assertRaisesRegex(
                 ValueError, 'Invalid value "invalid_value"'):
             options.__setitem__('anon', 'invalid_value')
@@ -376,11 +380,55 @@ class TestDryOptionSet(DefaultSiteTestCase):
         options['a'] = True
         options['b'] = False
         options['c'] = None
+        self.assertTrue(options['a'])
+        self.assertFalse(options['b'])
+        self.assertIsNone(options['c'])
+        self.assertIsNone(options['unset'])
+        self.assertIsNone(options.get('unset', False))
         self.assertCountEqual(['a', 'b'], list(options.keys()))
         self.assertCountEqual([True, False], list(options.values()))
         self.assertEqual(set(), set(options.values()) - {True, False})
         self.assertCountEqual([('a', True), ('b', False)],
                               list(options.items()))
+
+    def test_site_validation_getitem_and_clear(self) -> None:
+        """Test validation in __getitem__, __setitem__(None), and clear."""
+        site = self.get_site()
+        param_data = {
+            'type': ['both', '!both', 'only_enable', '!only_disable']
+        }
+        with patch.object(site._paraminfo, 'parameter',
+                          return_value=param_data):
+            options = api.OptionSet(site, 'recentchanges', 'show')
+
+        self.assertIsNone(options['both'])
+        self.assertIsNone(options['only_enable'])
+        self.assertIsNone(options['only_disable'])
+        with self.assertRaisesRegex(KeyError, 'Invalid name "invalid_name"'):
+            _ = options['invalid_name']
+        self.assertNotIn('invalid_name', options)
+        self.assertEqual(options.get('invalid_name', 'fallback'), 'fallback')
+
+        options['only_enable'] = True
+        options['only_disable'] = False
+        self.assertTrue(options['only_enable'])
+        self.assertFalse(options['only_disable'])
+
+        del options['only_enable']
+        self.assertIsNone(options['only_enable'])
+        options['only_disable'] = None
+        self.assertIsNone(options['only_disable'])
+
+        options['only_enable'] = True
+        options['only_disable'] = False
+        options['both'] = True
+        options.clear()
+        self.assertIsEmpty(options)
+
+        with self.assertRaisesRegex(KeyError, 'Invalid name "invalid_name"'):
+            options['invalid_name'] = None
+        with self.assertRaisesRegex(KeyError, 'Invalid name "invalid_name"'):
+            del options['invalid_name']
 
 
 class TestDryPageGenerator(TestCase):
