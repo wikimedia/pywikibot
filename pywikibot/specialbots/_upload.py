@@ -321,7 +321,7 @@ class UploadRobot(BaseBot):
             first_check = False
             ext = os.path.splitext(filename)[1].lower().removeprefix('.')
             # are any chars in forbidden also in filename?
-            invalid = set(forbidden) & set(filename)
+            invalid = set(forbidden).intersection(filename)
             if invalid:
                 c = ''.join(invalid)
                 pywikibot.info(
