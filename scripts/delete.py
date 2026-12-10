@@ -114,7 +114,7 @@ class PageWithRefs(Page):
         if namespaces is None:
             namespaces = self.site.namespaces()
 
-        return set(namespaces) & set(self.ref_table)
+        return set(namespaces).intersection(self.ref_table)
 
 
 class DeletionRobot(CurrentPageBot):
