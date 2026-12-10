@@ -106,8 +106,7 @@ class SyncSites:
     def check_sysops(self) -> None:
         """Check if sysops are the same on all wikis."""
         def get_users(site):
-            userlist = [ul['name'] for ul in site.allusers(group='sysop')]
-            return set(userlist)
+            return {ul['name'] for ul in site.allusers(group='sysop')}
 
         ref_users = get_users(self.original)
         for site in self.sites:
