@@ -308,7 +308,7 @@ class Request(MutableMapping, WaitingMixin):
         for super_cls in inspect.getmro(cls):
             if not super_cls.__name__.endswith('Request'):
                 break
-            args |= set(inspect.getfullargspec(super_cls.__init__).args)
+            args.update(inspect.getfullargspec(super_cls.__init__).args)
         else:
             raise ValueError(f'Request was not a super class of {cls!r}')
 
