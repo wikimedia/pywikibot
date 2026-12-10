@@ -162,7 +162,7 @@ class IWBot(ConfigParserBot, ExistingPageBot, SingleSiteBot):
             return
 
         dbnames = {iw_site.dbName() for iw_site in self.iwlangs}
-        if dbnames - set(self.current_item.sitelinks.keys()) \
+        if dbnames - set(self.current_item.sitelinks) \
            and not self.handle_complicated():
             warning('Interwiki conflict in '
                     f'{self.current_page.title(as_link=True)}, skipping...')
