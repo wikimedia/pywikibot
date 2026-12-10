@@ -521,7 +521,7 @@ def writelogheader() -> None:
 
     _log('PACKAGES:')
     packages = version.package_versions(check_package_list)
-    for name in sorted(packages.keys()):
+    for name in sorted(packages):
         info = packages[name]
         info.setdefault('path',
                         f"[{info.get('type', 'path unknown')}]")
