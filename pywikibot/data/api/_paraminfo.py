@@ -155,7 +155,10 @@ class ParamInfo(Sized, Container):
                 failed_modules.clear()
                 yield list(batch)
 
-        modules -= set(self._paraminfo)
+        if isinstance(modules, set):
+            modules.difference_update(self._paraminfo)
+        else:
+            modules = modules.difference(self._paraminfo)
         if not modules:
             return
 
