@@ -326,8 +326,8 @@ class Throttle:
         self.checktime = 0
 
         now = time.time()
-        processes = [p for p in self._read_file()
-                     if now - p.time <= self.expiry and p.pid != pid]
+        processes = (p for p in self._read_file()
+                     if now - p.time <= self.expiry and p.pid != pid)
 
         self._write_file(processes)
 
