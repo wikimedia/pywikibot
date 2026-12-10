@@ -58,7 +58,8 @@ class ParamInfo(Sized, Container):
 
         self._preloaded_modules = self.init_modules
         if preloaded_modules:
-            self._preloaded_modules |= set(preloaded_modules)
+            self._preloaded_modules = self._preloaded_modules.union(
+                preloaded_modules)
 
     def _add_submodules(self, name: str,
                         modules: set[str] | dict[str, str]) -> None:
