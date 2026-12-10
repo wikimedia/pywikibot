@@ -1969,7 +1969,7 @@ class Claim(Property):
 
         # Before #84516 Wikibase did not implement snaks-order.
         # https://gerrit.wikimedia.org/r/c/84516/
-        prop_list = data.get('snaks-order', data['snaks'].keys())
+        prop_list = data.get('snaks-order', data['snaks'])
 
         for prop in prop_list:
             for claimsnak in data['snaks'][prop]:
