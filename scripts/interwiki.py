@@ -1844,7 +1844,7 @@ class Subject(interwiki_graph.Subject):
         expectedPages = set(new.values())
         expectedSites = set(new)
 
-        for site in expectedSites - set(updatedSites):
+        for site in expectedSites.difference(updatedSites):
             page = new[site]
             if page.section():
                 continue
