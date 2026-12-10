@@ -2095,7 +2095,7 @@ class BasePage(ComparableMixin):
                 t0 = Timestamp.set_timestamp(endtime) if endtime else t_min
                 t1 = Timestamp.set_timestamp(starttime) if starttime else t_max
 
-            revs = [rev for rev in revs if t0 <= rev.timestamp <= t1]  # type: ignore[attr-defined]  # noqa: E501
+            revs = (rev for rev in revs if t0 <= rev.timestamp <= t1)  # type: ignore[attr-defined]  # noqa: E501
 
         revs = sorted(revs, reverse=not reverse, key=lambda rev: rev.timestamp)  # type: ignore[attr-defined]  # noqa: E501
 
