@@ -462,18 +462,17 @@ def main() -> None:
         folders = ('apicache', 'apicache-py2', 'apicache-py3')
         cache_paths = list(folders)
         # Add tests folders
-        cache_paths += [os.path.join('tests', f) for f in folders]
+        cache_paths.extend(os.path.join('tests', f) for f in folders)
 
         # Also process the base directory, if it isn't the current directory
         if os.path.abspath(os.getcwd()) != pywikibot.config.base_dir:
-            cache_paths += [
-                os.path.join(pywikibot.config.base_dir, f) for f in folders]
+            cache_paths.extend(
+                os.path.join(pywikibot.config.base_dir, f) for f in folders)
 
         # Also process the user home cache, if it isn't the config directory
         userpath = os.path.expanduser(os.path.join('~', '.pywikibot'))
         if userpath != pywikibot.config.base_dir:
-            cache_paths += [
-                os.path.join(userpath, f) for f in folders]
+            cache_paths.extend(os.path.join(userpath, f) for f in folders)
 
     action_func = CacheEntry._delete if delete else None
 
