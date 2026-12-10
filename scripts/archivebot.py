@@ -1083,7 +1083,7 @@ class PageArchiver:
         keep_threads = []
         threads_per_archive = defaultdict(list)
         whys = set()
-        fields = self.get_params(self.now, 0).keys()  # dummy parameters
+        fields = self.get_params(self.now, 0)  # dummy parameters
         regex = re.compile(r'%(\((?:{})\))d'.format('|'.join(fields)))
         stringpattern = regex.sub(r'%\1s', pattern)
         for i, thread in enumerate(self.page.threads):
