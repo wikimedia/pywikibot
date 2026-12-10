@@ -1035,7 +1035,7 @@ class CategoryListifyRobot:
         set_of_articles = set(self.cat.articles(recurse=self.recurse,
                                                 namespaces=self.namespaces))
         if self.subcats:
-            set_of_articles |= set(self.cat.subcategories())
+            set_of_articles.update(self.cat.subcategories())
 
         list_parts = []
         for article in sorted(set_of_articles):
