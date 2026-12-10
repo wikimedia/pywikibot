@@ -1506,7 +1506,7 @@ class CleanBot(Bot):
                 'Please enter the name of the category to clean:')
         self.cat = pywikibot.Category(site, cat)
         self.subcats = set(self.cat.subcategories())
-        self.children = self.subcats | set(self.cat.articles())
+        self.children = self.subcats.union(self.cat.articles())
         # Using sorted for reproducible data sequence
         super().__init__(generator=pagegenerators.PreloadingGenerator(
             sorted(self.subcats)), **kwargs)
