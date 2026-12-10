@@ -146,7 +146,7 @@ class Page(BasePage, WikiBlameMixin, WikiWhoMixin):
                         named[str(k)] = v
                 break
 
-            positional += [f'{key}={value}' for key, value in named.items()]
+            positional.extend(f'{key}={value}' for key, value in named.items())
             result.append((pywikibot.Page(link, self.site), positional))
         return result
 
