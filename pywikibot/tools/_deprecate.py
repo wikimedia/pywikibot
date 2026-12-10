@@ -653,7 +653,7 @@ def remove_last_args(arg_names):
             args, varargs, kwargs, *_ = getfullargspec(wrapper.__wrapped__)
             if varargs is not None and kwargs is not None:  # pragma: no cover
                 raise ValueError(f'{name} may not have * or ** args.')
-            deprecated = set(__kw) & set(arg_names)
+            deprecated = set(__kw).intersection(arg_names)
             if len(__args) > len(args):
                 deprecated.update(arg_names[:len(__args) - len(args)])
             # remove at most |arg_names| entries from the back
