@@ -61,10 +61,9 @@ class DownloadDumpBot(Bot, ConfigParserBot):
                     return dump_filepath
             else:
                 # Search for the "latest" dump
-                dirs = [directory for directory in os.listdir(db_path) if
-                        directory.isdigit()]
-                dates = map(int, dirs)
-                dates = sorted(dates, reverse=True)
+                dates = sorted(
+                    (int(directory) for directory in os.listdir(db_path)
+                     if directory.isdigit()), reverse=True)
                 for date in dates:
                     dump_filepath = dump_filepath_template.format(
                         db_name=db_name, date=date, typ=typ)
