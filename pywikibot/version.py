@@ -279,7 +279,7 @@ def package_versions(
     :param standard_lib: Include standard library packages
     """
     if not modules:
-        modules = sys.modules.keys()
+        modules = sys.modules
 
     std_lib_dir = pathlib.Path(sysconfig.get_paths()['stdlib'])
 
