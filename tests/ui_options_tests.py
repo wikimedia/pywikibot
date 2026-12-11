@@ -29,6 +29,19 @@ class TestChoiceOptions(TestCase):
     def test_formatted(self) -> None:
         """Test static method Option.formatted."""
         self.assertEqual(message('Question:', [], None), 'Question: ()')
+        opt = bot_choice.StandardOption('yes', 'y')
+        self.assertEqual(
+            message('Replace {foo} and {{bar}} and {}?', [opt], 'y'),
+            'Replace {foo} and {{bar}} and {}? ([Y]es)',
+        )
+        self.assertEqual(
+            message('<<red>>{foo}<<default>>?', [opt], None),
+            '<<red>>{foo}<<default>>? ([y]es)',
+        )
+        self.assertEqual(
+            message('Single { brace?', [opt], None),
+            'Single { brace? ([y]es)',
+        )
 
     def test_output(self) -> None:
         """Test OutputOption."""

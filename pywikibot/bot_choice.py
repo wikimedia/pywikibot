@@ -87,8 +87,13 @@ class Option(ABC):
         # remove color highlights before fill function
         text = f"{text} ({', '.join(formatted_options)})"
         pattern = '<<[a-z]+>>'
-        highlights = re.findall(pattern, text)
-        return fill(re.sub(pattern, '{}', text), width=77).format(*highlights)
+        highlights = iter(re.findall(pattern, text))
+        placeholder = '\x00'
+        while placeholder in text:
+            placeholder += '\x00'
+        filled = fill(re.sub(pattern, placeholder, text), width=77)
+        return re.sub(re.escape(placeholder), lambda _: next(highlights),
+                      filled)
 
     @property
     def stop(self) -> bool:
