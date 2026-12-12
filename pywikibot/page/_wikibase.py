@@ -2850,6 +2850,13 @@ class LexemeForm(LexemeSubEntity):
             data = self._normalizeData(data)
             updates = self.repo.edit_form_elements(self, data, **kwargs)
             self._content = updates['form']
+            # Refresh form elements without overwriting local claim edits.
+            self.representations = LanguageDict.fromJSON(
+                self._content['representations'])
+            self.grammaticalFeatures = {
+                ItemPage(self.repo, value)
+                for value in self._content['grammaticalFeatures']
+            }
 
 
 # Add LexemeForm to the class attribute "types" after its declaration.

@@ -1474,6 +1474,43 @@ class TestLexemeSave(WikidataTestCase):
                 self.lexeme.add_form(form)
             add.assert_called_once_with(self.lexeme, form)
 
+    def test_edit_form_elements_refreshes_fields(self) -> None:
+        """Refresh edited fields without losing local claims or fetching."""
+        content = {
+            'id': 'L1-F1', 'representations': {
+                'en': {'language': 'en', 'value': 'colour'}},
+            'grammaticalFeatures': ['Q1'], 'claims': {},
+        }
+        form = LexemeForm.fromJSON(self.repo, content)
+        form.get()
+        claim = Claim(self.repo, 'P1', datatype='string')
+        claim.setTarget('pending local value')
+        form.claims['P1'] = [claim]
+        claims = form.claims
+        updated = copy.deepcopy(content)
+        updated['representations']['en']['value'] = 'colours'
+        updated['grammaticalFeatures'] = ['Q2']
+        with (
+            patch.object(self.repo, 'edit_form_elements',
+                         return_value={'form': updated}) as edit,
+            patch.object(self.repo, 'loadcontent') as load,
+        ):
+            form.edit_elements({'representations': {'en': 'colours'},
+                                'grammaticalFeatures': ['Q2']})
+            edit.assert_called_once_with(form, {
+                'representations': updated['representations'],
+                'grammaticalFeatures': ['Q2'],
+            })
+            self.assertEqual(form.representations, {'en': 'colours'})
+            self.assertEqual(form.grammaticalFeatures,
+                             {ItemPage(self.repo, 'Q2')})
+            self.assertIs(form.claims, claims)
+            self.assertIs(form.claims['P1'][0], claim)
+            self.assertEqual(form.toJSON(diffto=updated), {
+                'id': 'L1-F1', 'claims': {'P1': [claim.toJSON()]},
+            })
+            load.assert_not_called()
+
     def test_save_reload(self) -> None:
         """Successful saves discard snapshots and reload before diffing."""
         lexeme = self.lexeme
