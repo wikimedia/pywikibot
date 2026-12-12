@@ -19,12 +19,15 @@
 .. image:: https://static.pepy.tech/badge/pywikibot
    :alt: Total downloads
    :target: https://pepy.tech/projects/pywikibot
-.. image:: https://static.pepy.tech/personalized-badge/pywikibot?period=month&units=international_system&left_color=black&right_color=blue&left_text=monthly
+.. image:: https://static.pepy.tech/personalized-badge/pywikibot?period=month&units=international_system&left_color=grey&right_color=blue&left_text=monthly
    :alt: Monthly downloads
    :target: https://pepy.tech/projects/pywikibot
 .. image:: https://img.shields.io/github/last-commit/wikimedia/pywikibot
    :alt: Last commit
    :target: https://gerrit.wikimedia.org/r/plugins/gitiles/pywikibot/core/
+.. image:: https://www.bestpractices.dev/projects/7287/badge
+   :target: https://www.bestpractices.dev/projects/7287
+   :alt: OpenSSF Best Practices
 
 
 *********
