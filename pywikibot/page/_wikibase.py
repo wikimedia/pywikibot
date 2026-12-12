@@ -2689,8 +2689,8 @@ class LexemeSubEntity(WikibaseEntity):
         return data
 
     @property
-    def on_lexeme(self) -> LexemePage:
-        if self._on_lexeme is None:
+    def on_lexeme(self) -> LexemePage | None:
+        if self._on_lexeme is None and self.id != '-1':
             lexeme_id = self.id.partition('-')[0]
             self._on_lexeme = LexemePage(self.repo, lexeme_id)
         return self._on_lexeme

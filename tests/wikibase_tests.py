@@ -1429,6 +1429,27 @@ class TestLexemeSave(WikidataTestCase):
         self.lexeme._content = copy.deepcopy(self.content)
         self.lexeme.get()
 
+    def test_add_unsaved_form(self) -> None:
+        """Attach a new form and reject adding it again once owned."""
+        form = LexemeForm(self.repo)
+        form.representations['en'] = 'colours'
+        self.assertIsNone(form.on_lexeme)
+        response = {
+            'form': {'id': 'L1-F1', 'representations': {
+                'en': {'language': 'en', 'value': 'colours'}},
+                'grammaticalFeatures': [], 'claims': {}},
+            'lastrevid': 2,
+        }
+        with patch.object(self.repo, 'add_form', return_value=response) as add:
+            self.lexeme.add_form(form)
+            self.assertEqual(form.id, 'L1-F1')
+            self.assertIs(form.on_lexeme, self.lexeme)
+            self.assertIs(self.lexeme.forms[0], form)
+            self.assertEqual(self.lexeme.latest_revision_id, 2)
+            with self.assertRaisesRegex(ValueError, 'already used'):
+                self.lexeme.add_form(form)
+            add.assert_called_once_with(self.lexeme, form)
+
     def test_save_reload(self) -> None:
         """Successful saves discard snapshots and reload before diffing."""
         lexeme = self.lexeme
