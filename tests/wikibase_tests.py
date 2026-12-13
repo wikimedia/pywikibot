@@ -752,6 +752,30 @@ class TestPropertyPage(WikidataTestCase):
         self.assertTrue(property_page.exists())
 
 
+class TestMediaClaim(WikidataTestCase):
+
+    """Test Commons media claims without accessing Commons."""
+
+    dry = True
+
+    def test_lazy_target(self) -> None:
+        """Loading and diffing unchanged images needs no FilePage (T168222)."""
+        with open(join_pages_path('Q60.wd')) as f:
+            data = {'P18': json.load(f)['claims']['P18']}
+        repo = self.get_repo()
+        convert = MagicMock(wraps=Claim.TARGET_CONVERTER['commonsMedia'])
+        with patch.object(repo, 'entity_sources', return_value={}), \
+                patch.dict(Claim.TARGET_CONVERTER, commonsMedia=convert):
+            claims = ClaimCollection.fromJSON(data, repo)
+            self.assertEqual(claims.toJSON(), data)
+            self.assertEqual(claims.toJSON(diffto=data), {})
+            convert.assert_not_called()
+            claim = claims['P18'][0]
+            self.assertIsInstance(claim.target, pywikibot.FilePage)
+            self.assertIs(claim.getTarget(), claim.target)
+            convert.assert_called_once()
+
+
 class TestClaim(WikidataTestCase):
 
     """Test Claim object functionality."""

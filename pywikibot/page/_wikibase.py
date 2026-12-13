@@ -1749,6 +1749,7 @@ class Claim(Property):
     }
 
     SNAK_TYPES = ('value', 'somevalue', 'novalue')
+    _file_name: str | None = None
 
     def __init__(
         self,
@@ -1786,10 +1787,23 @@ class Claim(Property):
             raise ValueError('Claim cannot be both a qualifier and reference.')
         self.sources = []
         self.qualifiers = {}
-        self.target = None
+        self._target = None
         self.snaktype = 'value'
         self._on_item = None  # The item it's on
         self._qualifier_parent: Claim | None = None
+
+    @property
+    def target(self):
+        """Return the claim target, resolving Commons files on first access."""
+        if self._file_name is not None:
+            self.target = self.TARGET_CONVERTER['commonsMedia'](
+                self._file_name, self.repo)
+        return self._target
+
+    @target.setter
+    def target(self, value) -> None:
+        self._target = value
+        self._file_name = None
 
     @property
     def on_item(self) -> WikibaseEntity | None:
@@ -1828,7 +1842,7 @@ class Claim(Property):
     def __repr__(self) -> str:
         """Return the representation string."""
         cls_name = type(self).__name__
-        if self.target:
+        if self._file_name is not None or self.target:
             return f'{cls_name}.fromJSON({self.repo!r}, {self.toJSON()})'
 
         return f'{cls_name}({self.repo!r}, {self.id!r})'
@@ -1863,7 +1877,10 @@ class Claim(Property):
         ignore_refs: bool = True
     ) -> bool:
         """Check if two claims are same."""
-        attributes = ['id', 'snaktype', 'target']
+        attributes = ['id', 'snaktype']
+        # An unchanged file needs no Commons lookup during an entity diff.
+        if self._file_name is None or self._file_name != other._file_name:
+            attributes.append('target')
         if not ignore_rank:
             attributes.append('rank')
         for attr in attributes:
@@ -1935,6 +1952,9 @@ class Claim(Property):
             msg = None
             if not claim_type:
                 msg = f'{claim.id} does not exist.'
+            elif claim_type == 'commonsMedia':
+                # FilePage construction can require a Commons login (T168222).
+                claim._file_name = value
             elif claim.type in cls.types:
                 # The default covers string, url types
                 claim.target = cls.TARGET_CONVERTER.get(
@@ -2341,6 +2361,9 @@ class Claim(Property):
 
         :return: JSON value
         """
+        if self._file_name is not None:
+            return self._file_name
+
         target = self.getTarget()
 
         # TODO: eventually unify the following two groups
