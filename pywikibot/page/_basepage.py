@@ -359,11 +359,12 @@ class BasePage(ComparableMixin):
         """Return True if title of this Page is in the autoFormat dict."""
         return self.autoFormat()[0] is not None
 
-    def get(self, force: bool = False, get_redirect: bool = False) -> str:
+    @deprecated_args(force='refresh')  # since 12.0.0
+    def get(self, refresh: bool = False, get_redirect: bool = False) -> str:
         """Return the wiki-text of the page.
 
         This will retrieve the page from the server if it has not been
-        retrieved yet, or if force is True. Exceptions should be caught
+        retrieved yet, or if refresh is True. Exceptions should be caught
         by the calling code.
 
         **Example:**
@@ -383,15 +384,17 @@ class BasePage(ComparableMixin):
         .. version-changed:: 11.8
            A title fragment neither selects nor validates a section; the
            complete page text is returned.
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
         .. seealso:: :attr:`text` property
 
-        :param force: Reload all page attributes, including errors.
+        :param refresh: Reload all page attributes, including errors.
         :param get_redirect: Return the redirect text, do not follow the
             redirect, do not raise an exception.
         :raises NoPageError: The page does not exist.
         :raises IsRedirectPageError: The page is a redirect.
         """
-        if force:
+        if refresh:
             del self.latest_revision_id
             if hasattr(self, '_bot_may_edit'):
                 del self._bot_may_edit
@@ -443,17 +446,20 @@ class BasePage(ComparableMixin):
             self._getexception = IsRedirectPageError(self)
             raise self._getexception
 
+    @deprecated_args(force='refresh')  # since 12.0.0
     def get_revision(
-        self, oldid: int, *, force: bool = False, content: bool = False
+        self, oldid: int, *, refresh: bool = False, content: bool = False
     ) -> pywikibot.page.Revision:
         """Return an old revision of this page.
 
         .. version-added:: 9.6
         .. version-changed:: 11.7
            Validate the *oldid* parameter.
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
 
         :param oldid: The revid of the revision desired.
-        :param force:  If ``True``, reload revision information from the
+        :param refresh: If ``True``, reload revision information from the
             live site.
         :param content: If ``True``, retrieve the content of the
             revision.
@@ -464,7 +470,7 @@ class BasePage(ComparableMixin):
         if type(oldid) is not int or oldid <= 0:
             raise ValueError(f'Invalid revision id {oldid!r}')
 
-        if force or oldid not in self._revisions \
+        if refresh or oldid not in self._revisions \
            or (content and self._revisions[oldid].text is None):
             self.site.loadrevisions(self, content=content, revids=oldid)
         return self._revisions[oldid]
@@ -481,7 +487,7 @@ class BasePage(ComparableMixin):
 
         :param oldid: The revid of the revision desired.
         """
-        return self.get_revision(oldid, content=True, force=force).text
+        return self.get_revision(oldid, content=True, refresh=force).text
 
     def permalink(self, oldid=None, percent_encoded: bool = True,
                   with_protocol: bool = False) -> str:
@@ -657,7 +663,7 @@ class BasePage(ComparableMixin):
     def _check_revision(self, revid: int, refresh: bool) -> None:
         """Check whether the *revid* is valid and belongs to this page."""
         try:
-            self.get_revision(revid, force=refresh)
+            self.get_revision(revid, refresh=refresh)
         except InconsistentTitleError as e:
             raise ValueError(
                 f'Revision {revid} does not belong to {self}'
@@ -833,20 +839,23 @@ class BasePage(ComparableMixin):
         self.site.loadpageinfo(self, preload=True)
         return self._preloadedtext
 
-    def get_parsed_page(self, force: bool = False) -> str:
+    @deprecated_args(force='refresh')  # since 12.0.0
+    def get_parsed_page(self, refresh: bool = False) -> str:
         """Retrieve parsed text (via action=parse) and cache it.
 
         .. version-changed:: 7.1
            `force` parameter was added;
            `_get_parsed_page` becomes a public method
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
 
         .. seealso::
            :meth:`APISite.get_parsed_page()
            <pywikibot.site._apisite.APISite.get_parsed_page>`
 
-        :param force: Force updating from the live site
+        :param refresh: Force updating from the live site
         """
-        if not hasattr(self, '_parsed_text') or force:
+        if not hasattr(self, '_parsed_text') or refresh:
             self._parsed_text = self.site.get_parsed_page(self)
         return self._parsed_text
 
@@ -914,36 +923,48 @@ class BasePage(ComparableMixin):
 
         return '\n'.join(text_lines[:min(lines, len(text_lines))])
 
-    def properties(self, force: bool = False) -> dict:
+    @deprecated_args(force='refresh')  # since 12.0.0
+    def properties(self, refresh: bool = False) -> dict:
         """Return the properties of the page.
 
-        :param force: Force updating from the live site
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
+
+        :param refresh: Force updating from the live site
         """
-        if not hasattr(self, '_pageprops') or force:
+        if not hasattr(self, '_pageprops') or refresh:
             self._pageprops = {}  # page may not have pageprops (see T56868)
             self.site.loadpageprops(self)
         return self._pageprops
 
-    def defaultsort(self, force: bool = False) -> str | None:
+    @deprecated_args(force='refresh')  # since 12.0.0
+    def defaultsort(self, refresh: bool = False) -> str | None:
         """Extract value of the {{DEFAULTSORT:}} magic word from the page.
 
-        :param force: Force updating from the live site
-        """
-        return self.properties(force=force).get('defaultsort')
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
 
+        :param refresh: Force updating from the live site
+        """
+        return self.properties(refresh=refresh).get('defaultsort')
+
+    @deprecated_args(force='refresh')  # since 12.0.0
     def expand_text(
         self,
-        force: bool = False,
+        refresh: bool = False,
         includecomments: bool = False
     ) -> str:
         """Return the page text with all templates and parser words expanded.
 
-        :param force: Force updating from the live site
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
+
+        :param refresh: Force updating from the live site
         :param includecomments: Also strip comments if includecomments
             parameter is not True.
         """
         if not hasattr(self, '_expanded_text') or (
-                self._expanded_text is None) or force:
+                self._expanded_text is None) or refresh:
             if not self.text:
                 self._expanded_text = ''
                 return ''
@@ -1002,7 +1023,8 @@ class BasePage(ComparableMixin):
         """Return True if this is a redirect, False if not or not existing."""
         return self.site.page_isredirect(self)
 
-    def isStaticRedirect(self, force: bool = False) -> bool:
+    @deprecated_args(force='refresh')  # since 12.0.0
+    def isStaticRedirect(self, refresh: bool = False) -> bool:
         """Determine whether the page is a static redirect.
 
         A static redirect must be a valid redirect, and contain the magic
@@ -1010,11 +1032,13 @@ class BasePage(ComparableMixin):
 
         .. version-changed:: 7.0
            __STATICREDIRECT__ can be transcluded
+        .. version-changed:: 12.0
+           The *force* parameter was renamed to *refresh*.
 
-        :param force: Bypass local caching
+        :param refresh: Bypass local caching
         """
         return self.isRedirectPage() \
-            and 'staticredirect' in self.properties(force=force)
+            and 'staticredirect' in self.properties(refresh=refresh)
 
     def isCategoryRedirect(self) -> bool:
         """Return True if this is a category redirect page, False otherwise."""

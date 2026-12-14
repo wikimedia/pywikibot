@@ -97,7 +97,7 @@ class TestDeletionBotUser(ScriptMainTestCase):
         """Test marking User:Unicodesnowman/DeleteMark for deletion."""
         delete.main('-page:User:Unicodesnowman/DeleteMark', '-always',
                     '-summary:pywikibot unit test. Do NOT actually delete.')
-        text = self.page.get(force=True)
+        text = self.page.get(refresh=True)
         self.assertEqual(
             text,
             '{{delete|1=pywikibot unit test. Do NOT actually delete.}}\n'

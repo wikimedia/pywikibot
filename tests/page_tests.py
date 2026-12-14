@@ -1378,6 +1378,49 @@ class TestActionSummaryParameters(DeprecationTestCase):
         )
 
 
+class TestRefreshParameters(DeprecationTestCase):
+
+    """Test cache refresh parameters in Page methods."""
+
+    net = False
+
+    def test_signatures(self) -> None:
+        """Public signatures expose the new name and deprecated alias."""
+        methods = (
+            pywikibot.page.BasePage.get,
+            pywikibot.page.BasePage.get_revision,
+            pywikibot.page.BasePage.get_parsed_page,
+            pywikibot.page.BasePage.properties,
+            pywikibot.page.BasePage.defaultsort,
+            pywikibot.page.BasePage.expand_text,
+            pywikibot.page.BasePage.isStaticRedirect,
+        )
+        for method in methods:
+            with self.subTest(method=method.__name__):
+                parameters = inspect.signature(method).parameters
+                self.assertIn('refresh', parameters)
+                self.assertIn('force', parameters)
+
+    def test_refresh(self) -> None:
+        """The public refresh is forwarded without a deprecation."""
+        page = mock.MagicMock()
+        pywikibot.page.BasePage.defaultsort(page, refresh=True)
+
+        page.properties.assert_called_once_with(refresh=True)
+        self.assertNoDeprecation()
+
+    def test_force_alias(self) -> None:
+        """The deprecated force alias maps to the new public parameter."""
+        page = mock.MagicMock()
+        pywikibot.page.BasePage.defaultsort(page, force=True)
+
+        page.properties.assert_called_once_with(refresh=True)
+        self.assertOneDeprecationParts(
+            'force argument of pywikibot.page._basepage.BasePage.defaultsort',
+            'refresh',
+        )
+
+
 class TestPageUserAction(DefaultSiteTestCase):
 
     """Test page user actions."""
@@ -1449,7 +1492,7 @@ class TestPageDelete(TestCase):
         self.assertEqual(p.pageid, 0)
         self.assertEqual(res, 1)
         with self.assertRaisesRegex(NoPageError, NO_PAGE_RE):
-            p.get(force=True)
+            p.get(refresh=True)
 
         # Test undeleting last two revisions
         del_revs = list(p.loadDeletedRevisions())

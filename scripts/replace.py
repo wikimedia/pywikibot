@@ -764,7 +764,7 @@ class ReplaceRobot(SingleSiteBot, ExistingPageBot):
                 # open in browser and leave
                 pywikibot.bot.open_webbrowser(page)
                 try:
-                    page.get(get_redirect=True, force=True)
+                    page.get(get_redirect=True, refresh=True)
                 except NoPageError:
                     pywikibot.info(f'Page {page.title()} has been deleted.')
                 else:

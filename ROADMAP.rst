@@ -63,8 +63,8 @@ Release 12
 
 **Code cleanups**
 
-* The *force* parameter of :class:`APISite<pywikibot.site._apisite.APISite>` methods was renamed
-  to *refresh*. (:phab:`T433225`)
+* The *force* parameter of :class:`APISite<pywikibot.site._apisite.APISite>` and
+  :class:`page.BasePage` methods was renamed to *refresh*. (:phab:`T433225`)
 * Imports of :mod:`logging` functions from the :mod:`bot` module are are no longer supported.
 * Remove ``Page.main_authors()``, deprecated since 9.3. Use
   :meth:`Page.authorship()<page._toolforge.WikiBlameMixin.authorship>` instead.
@@ -225,5 +225,6 @@ Pending removal in Pywikibot 14
 Pending removal in Pywikibot 15
 -------------------------------
 
-* 12.0.0: The *force* parameter of :class:`APISite<pywikibot.site._apisite.APISite>` methods was
-  renamed to *refresh*. The old parameter name will be removed. (:phab:`T433225`)
+* 12.0.0: The *force* parameter of :class:`APISite<pywikibot.site._apisite.APISite>` and
+  :class:`page.BasePage` methods was renamed to *refresh*. The old parameter name will be
+  removed. (:phab:`T433225`)

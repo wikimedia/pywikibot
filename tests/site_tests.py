@@ -868,7 +868,7 @@ class TestSiteSysopWrite(TestCase):
 
         site.delete(p, summary='pywikibot unit tests')
         with self.assertRaises(NoPageError):
-            p.get(force=True)
+            p.get(refresh=True)
 
         site.undelete(p, 'pywikibot unit tests',
                       revisions=['2014-12-21T06:07:47Z',

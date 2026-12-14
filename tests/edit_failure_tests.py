@@ -55,7 +55,7 @@ class TestSaveFailure(TestCase):
         old_text = page.text
         page.text += '\n*Add a new line to page'
         page.touch()
-        new_text = page.get(force=True)
+        new_text = page.get(refresh=True)
         self.assertEqual(old_text, new_text)
 
     def test_createonly(self) -> None:
