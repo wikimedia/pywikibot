@@ -3,7 +3,7 @@
 *************************************
 
 .. automodule:: family
-   :synopsis: Objects representing MediaWiki Base Familiy classes
+   :synopsis: Objects representing MediaWiki Base Family classes
    :exclude-members: Family
 
    .. autoclass:: Family

@@ -52,7 +52,7 @@ Alternatively, the ``family:code`` notation, as used for the
    <families.betawikiversity_family>` refers
    to https://en.wikiversity.beta.wmcloud.org. These are separate wikis.
 
-   Beta :mod:`Wikinews<families.wikinews_familiy>` is not supported because all
+   Beta :mod:`Wikinews<families.wikinews_family>` is not supported because all
    Wikinews sites are marked as closed since version 11.3. See :phab:`T421796`.
 
 :mod:`families.betawikibooks\_family` --- Beta Wikibooks
