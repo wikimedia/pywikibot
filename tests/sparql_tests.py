@@ -265,6 +265,31 @@ class URITests(Shared.SparqlNodeTests):
         {'value': 'http://foo.com'}, 'http://bar.com')
 
 
+class TestSparqlAsk(TestCase):
+
+    """Offline tests for SparqlQuery.ask."""
+
+    net = False
+
+    def test_ask_none_and_missing_boolean(self) -> None:
+        """Test ask() raises ValueError for None or missing boolean."""
+        q = sparql.SparqlQuery(
+            endpoint='https://example.org/sparql',
+            entity_url='https://example.org/entity/',
+        )
+        with patch.object(q, 'query', return_value=None):
+            with self.assertRaises(ValueError):
+                q.ask('ASK { ?s ?p ?o }')
+        with patch.object(q, 'query', return_value={}):
+            with self.assertRaises(ValueError):
+                q.ask('ASK { ?s ?p ?o }')
+        with patch.object(q, 'query', return_value={'boolean': 'unexpected'}):
+            with self.assertRaises(ValueError):
+                q.ask('ASK { ?s ?p ?o }')
+        with patch.object(q, 'query', return_value={'boolean': True}):
+            self.assertTrue(q.ask('ASK { ?s ?p ?o }'))
+
+
 if __name__ == '__main__':
     with suppress(SystemExit):
         unittest.main()

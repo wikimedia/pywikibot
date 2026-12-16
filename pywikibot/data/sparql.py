@@ -206,7 +206,12 @@ class SparqlQuery(WaitingMixin):
         if headers is None:
             headers = DEFAULT_HEADERS
         data = self.query(query, headers=headers)
-        return data['boolean']
+        if not data or 'boolean' not in data:
+            raise ValueError('No boolean result in SPARQL response')
+        result = data['boolean']
+        if not isinstance(result, bool):
+            raise ValueError(f'Unexpected boolean result: {result!r}')
+        return result
 
     def get_items(self, query, item_name: str = 'item', result_type=set):
         """Retrieve items which satisfy given query.
