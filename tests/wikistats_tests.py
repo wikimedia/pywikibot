@@ -11,6 +11,7 @@ import sys
 import unittest
 from contextlib import suppress
 from types import NoneType
+from unittest.mock import patch
 
 from pywikibot.data.wikistats import WikiStats
 from tests.aspects import TestCase
@@ -107,6 +108,19 @@ class WikiStatsTestCase(TestCase):
         self.assertIsInstance(data['total'], str)
         self.assertIn('prefix', data)
         self.assertIn('total', data)
+
+
+class WikiStatsOfflineTestCase(TestCase):
+
+    """Offline tests for WikiStats."""
+
+    net = False
+
+    def test_sorted_empty(self) -> None:
+        """Test sorted() returns an empty list when table data is empty."""
+        ws = WikiStats()
+        with patch.object(ws, 'get', return_value=[]):
+            self.assertEqual(ws.sorted('wikipedia', 'total'), [])
 
 
 if __name__ == '__main__':

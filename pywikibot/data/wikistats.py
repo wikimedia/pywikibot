@@ -131,6 +131,8 @@ class WikiStats:
         :return: The sorted table
         """
         data = self.get(table)
+        if not data:
+            return []
 
         # take the first entry to determine the sorting key
         first_entry = data[0]
