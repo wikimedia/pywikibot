@@ -369,7 +369,7 @@ def get_closest_memento_url(url: str,
         err_msg = 'mementos not found for {} via {}'
     elif 'closest' not in mementos:
         err_msg = 'closest memento not found for {} via {}'
-    elif 'uri' not in mementos['closest']:
+    elif not mementos['closest'].get('uri'):
         err_msg = 'closest memento uri not found for {} via {}'
     else:
         return mementos['closest']['uri'][0]

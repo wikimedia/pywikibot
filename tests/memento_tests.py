@@ -99,6 +99,32 @@ class TestMementoDefault(MementoTestCase):
             self._get_archive_url('invalid')
 
 
+class TestMementoOffline(TestCase):
+
+    """Offline tests for get_closest_memento_url."""
+
+    net = False
+
+    def test_empty_closest_uri(self) -> None:
+        """Test get_closest_memento_url raises Exception on empty uri list."""
+        from pywikibot.data.memento import (
+            MementoClient,
+            get_closest_memento_url,
+        )
+
+        with (
+            patch.object(
+                MementoClient,
+                'get_memento_info',
+                return_value={'mementos': {'closest': {'uri': []}}},
+            ),
+            self.assertRaisesRegex(
+                Exception, 'closest memento uri not found for'
+            ),
+        ):
+            get_closest_memento_url('https://example.com')
+
+
 if __name__ == '__main__':
     with suppress(SystemExit):
         unittest.main()
