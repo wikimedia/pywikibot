@@ -40,9 +40,15 @@ class SequenceOutputter:
     @property
     def out(self):
         """Create the text with one item on each line."""
-        if self.sequence:
+        try:
+            length = len(self.sequence)
+        except TypeError:
+            self.sequence = list(self.sequence)
+            length = len(self.sequence)
+
+        if length:
             # Width is only defined when the length is greater than 0
-            width = int(math.log10(len(self.sequence))) + 1
+            width = int(math.log10(length)) + 1
             content = self.separator.join(
                 self.format_string.format(index=i, item=item, width=width)
                 for i, item in enumerate(self.sequence, start=1))

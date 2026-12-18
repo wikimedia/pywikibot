@@ -30,6 +30,12 @@ class TestListOutputter(TestCase):
         outputter.format_string = '{item}'
         self.assertEqual(outputter.out, '\nfoo\nbar\n')
 
+        iter_outputter = formatter.SequenceOutputter(iter(options))
+        self.assertEqual(iter_outputter.out, '\n  1 - foo\n  2 - bar\n')
+        self.assertEqual(iter_outputter.out, '\n  1 - foo\n  2 - bar\n')
+        empty_iter_outputter = formatter.SequenceOutputter(iter([]))
+        self.assertEqual(empty_iter_outputter.out, '\n\n')
+
 
 if __name__ == '__main__':
     with suppress(SystemExit):
