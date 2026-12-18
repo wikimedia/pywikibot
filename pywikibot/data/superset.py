@@ -178,7 +178,7 @@ class SupersetQuery:
     def merge_query_arguments(self,
                               database_id: int | None = None,
                               schema_name: str | None = None,
-                              site: BaseSite = None) -> tuple(int, str):
+                              site: BaseSite = None) -> tuple[int, str]:
         """Determine and validate the database_id and schema_name.
 
         :param database_id: The superset database ID.
