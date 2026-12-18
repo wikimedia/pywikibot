@@ -2384,9 +2384,9 @@ class TimeStripper:
         self.site = pywikibot.Site() if site is None else site
 
         self.origNames2monthNum = {}
-        # use first_lower/first_upper for those language where month names
-        # were changed: T324310, T356175, T415880
-        if self.site.lang in ('hy', 'it', 'vi'):
+        # use first_lower/first_upper for those languages where month names
+        # were changed: T324310, T356175, T415880, T448089
+        if self.site.lang in ('es', 'hy', 'it', 'vi'):
             functions = [first_upper, first_lower]
         else:
             functions = [str]
@@ -2395,6 +2395,10 @@ class TimeStripper:
             for func in functions:
                 self.origNames2monthNum[func(long)] = n
                 self.origNames2monthNum[func(short)] = n
+                # Historical Spanish signatures use 3-char abbreviations even
+                # when localization overrides use full month names: T448089
+                if self.site.lang == 'es' and len(long) >= 3:
+                    self.origNames2monthNum[func(long[:3])] = n
                 # in some cases month in ~~~~ might end without dot even if
                 # site.months_names do not.
                 if short.endswith('.'):

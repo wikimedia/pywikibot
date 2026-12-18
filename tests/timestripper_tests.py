@@ -11,6 +11,7 @@ import datetime
 import re
 import unittest
 from contextlib import suppress
+from types import SimpleNamespace
 
 from pywikibot.textlib import TimeStripper
 from pywikibot.time import TZoneFixedOffset
@@ -437,6 +438,201 @@ class TestTimeStripperDoNotArchiveUntil(TestTimeStripperCase):
         txt_match = '<!-- ' + self.user_and_date + ' --> ' + earlier_date
         res = datetime.datetime(2015, 6, 6, 6, 57, tzinfo=self.tzone)
         self.assertEqual(ts.timestripper(txt_match), res)
+
+
+class TestTimeStripperSpanishMonths(TestCase):
+
+    """Offline tests for Spanish month normalization and isolation."""
+
+    net = False
+    tzone = TZoneFixedOffset(0, 'UTC')
+
+    _STANDARD_ES_MONTHS = (
+        ('enero', 'ene'), ('febrero', 'feb'), ('marzo', 'mar'),
+        ('abril', 'abr'), ('mayo', 'may'), ('junio', 'jun'),
+        ('julio', 'jul'), ('agosto', 'ago'), ('septiembre', 'sep'),
+        ('octubre', 'oct'), ('noviembre', 'nov'), ('diciembre', 'dic'),
+    )
+    # MediaWiki commit 7d4c067ff6 (2026-12-04): title-case + full sep/may.
+    _DEC2026_OVERRIDES = {
+        'febrero': 'Feb', 'marzo': 'Mar', 'abril': 'Abr', 'mayo': 'mayo',
+        'junio': 'Jun', 'julio': 'Jul', 'septiembre': 'Septiembre',
+        'octubre': 'Oct', 'noviembre': 'Nov', 'diciembre': 'Dic',
+    }
+    # MediaWiki commit 261ae4fc3d (2025-08-25): full-word short names.
+    _AUG2025_OVERRIDES = {
+        'febrero': 'febrero', 'marzo': 'marzo', 'abril': 'abril',
+        'mayo': 'mayo', 'octubre': 'octubre', 'noviembre': 'noviembre',
+    }
+
+    def _es_months(
+        self,
+        overrides: dict[str, str] | None = None,
+    ) -> list[tuple[str, str]]:
+        """Return Spanish month pairs with optional short-name overrides."""
+        overrides = overrides or {}
+        return [
+            (long_name, overrides.get(long_name, short_name))
+            for long_name, short_name in self._STANDARD_ES_MONTHS
+        ]
+
+    def _make_ts(
+        self,
+        lang: str,
+        months_names: list[tuple[str, str]] | tuple[tuple[str, str], ...],
+    ) -> TimeStripper:
+        """Create a TimeStripper instance from offline site metadata."""
+        site = SimpleNamespace(
+            lang=lang,
+            months_names=list(months_names),
+            siteinfo={'timeoffset': 0, 'timezone': 'UTC'},
+        )
+        return TimeStripper(site)
+
+    def _dt(
+        self, year: int, month: int, day: int, hour: int, minute: int,
+    ) -> datetime.datetime:
+        """Return a UTC-offset aware datetime matching TimeStripper output."""
+        return datetime.datetime(
+            year, month, day, hour, minute, tzinfo=self.tzone)
+
+    def _assert_all_es_mappings(self, ts: TimeStripper) -> None:
+        """Assert all 12 Spanish abbreviations and full names map 1..12."""
+        for num, (long_name, abbrev) in enumerate(
+                self._STANDARD_ES_MONTHS, start=1):
+            for key in (
+                abbrev, abbrev.capitalize(), long_name, long_name.capitalize()
+            ):
+                with self.subTest(key=key, month=num):
+                    self.assertEqual(ts.origNames2monthNum[key], num)
+
+    def test_dec2026_localization_regression(self) -> None:
+        """Test historical signatures against Dec 2026 es.json changes."""
+        ts = self._make_ts('es', self._es_months(self._DEC2026_OVERRIDES))
+        sep_dt = self._dt(2017, 9, 19, 20, 26)
+        cases = (
+            ('20:26 19 sep 2017 (UTC)', sep_dt),
+            ('08:04 10 feb 2010 (UTC)', self._dt(2010, 2, 10, 8, 4)),
+            ('14:33 3 may 2014 (UTC)', self._dt(2014, 5, 3, 14, 33)),
+            ('10:17 30 dic 2008 (UTC)', self._dt(2008, 12, 30, 10, 17)),
+            (
+                'Hola, podría corregir esos traslados de tal modo que en la '
+                'ficha si aparezca enlazado a Wikidata. Gracias. '
+                '[[Usuario:Barú11|Barú]] '
+                '[[File:GreenButton RightArrow.svg|20px]] '
+                '[[Usuario discusión:Barú11|saki kanpak mensaje]] '
+                '20:26 19 sep 2017 (UTC)',
+                sep_dt,
+            ),
+            (
+                '[Usuario discusión:Barú11|saki kanpak mensaje]] '
+                '20:26 19 sep 2017 (UTC)\n',
+                sep_dt,
+            ),
+        )
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(ts.timestripper(text), expected)
+        self._assert_all_es_mappings(ts)
+
+    def test_full_word_short_month_names(self) -> None:
+        """Test parsing sep/oct when short names are full Spanish words."""
+        title_full_overrides = {
+            **self._AUG2025_OVERRIDES,
+            'septiembre': 'Septiembre',
+            'octubre': 'Octubre',
+        }
+        cases = (
+            ('20:26 19 sep 2017 (UTC)', self._dt(2017, 9, 19, 20, 26)),
+            ('15:37 10 oct 2010 (UTC)', self._dt(2010, 10, 10, 15, 37)),
+            ('08:04 10 feb 2010 (UTC)', self._dt(2010, 2, 10, 8, 4)),
+            ('14:33 3 may 2014 (UTC)', self._dt(2014, 5, 3, 14, 33)),
+        )
+        for variant, overrides in (
+            ('261ae4fc3d', self._AUG2025_OVERRIDES),
+            ('title_full', title_full_overrides),
+        ):
+            ts = self._make_ts('es', self._es_months(overrides))
+            self._assert_all_es_mappings(ts)
+            for text, expected in cases:
+                with self.subTest(variant=variant, text=text):
+                    self.assertEqual(ts.timestripper(text), expected)
+
+    def test_spanish_month_case_variants(self) -> None:
+        """Test Spanish month casing and invalid month rejection."""
+        jan_dt = self._dt(2009, 1, 25, 0, 5)
+        sep_dt = self._dt(2017, 9, 19, 20, 26)
+        cases = (
+            *((f'00:05 25 {m} 2009 (UTC)', jan_dt)
+              for m in ('ene', 'Ene', 'enero', 'Enero')),
+            *((f'20:26 19 {m} 2017 (UTC)', sep_dt)
+              for m in ('sep', 'Sep', 'septiembre', 'Septiembre')),
+        )
+        for variant, overrides in (
+            ('standard', None),
+            ('dec2026', self._DEC2026_OVERRIDES),
+        ):
+            ts = self._make_ts('es', self._es_months(overrides))
+            self._assert_all_es_mappings(ts)
+            for text, expected in cases:
+                with self.subTest(variant=variant, text=text):
+                    self.assertEqual(ts.timestripper(text), expected)
+            self.assertIsNone(ts.timestripper('20:26 19 Foo 2017 (UTC)'))
+
+    def test_non_spanish_isolation(self) -> None:
+        """Test that Spanish normalization does not alter other languages."""
+        en_months = (
+            ('January', 'Jan'), ('February', 'Feb'), ('March', 'Mar'),
+            ('April', 'Apr'), ('May', 'May'), ('June', 'Jun'),
+            ('July', 'Jul'), ('August', 'Aug'), ('September', 'September'),
+            ('October', 'Oct'), ('November', 'Nov'), ('December', 'Dec'),
+        )
+        ts_en = self._make_ts('en', en_months)
+        self.assertEqual(
+            ts_en.timestripper('20:26 19 Jan 2017 (UTC)'),
+            self._dt(2017, 1, 19, 20, 26),
+        )
+        self.assertIsNone(ts_en.timestripper('20:26 19 jan 2017 (UTC)'))
+        self.assertIsNone(ts_en.timestripper('20:26 19 Sep 2017 (UTC)'))
+
+        it_override = tuple(
+            ('settembre', 'Settembre') if i == 9 else (f'mese{i}', f'm{i}')
+            for i in range(1, 13)
+        )
+        ts_it = self._make_ts('it', it_override)
+        for month_str in ('settembre', 'Settembre'):
+            self.assertEqual(
+                ts_it.timestripper(f'20:32 13 {month_str} 2009 (UTC)'),
+                self._dt(2009, 9, 13, 20, 32),
+            )
+        self.assertIsNone(ts_it.timestripper('20:32 13 set 2009 (UTC)'))
+
+        ts_it_std = self._make_ts('it', (
+            ('settembre', 'set') if i == 9 else (f'mese{i}', f'm{i}')
+            for i in range(1, 13)
+        ))
+        self.assertEqual(
+            ts_it_std.timestripper('20:32 13 Set 2009 (UTC)'),
+            self._dt(2009, 9, 13, 20, 32),
+        )
+
+        ts_vi = self._make_ts(
+            'vi', ((f'tháng {i}', f'tháng {i}') for i in range(1, 13)))
+        self.assertEqual(
+            ts_vi.timestripper('19:48 7 Tháng 2 2010 (UTC)'),
+            self._dt(2010, 2, 7, 19, 48),
+        )
+        self.assertIsNone(ts_vi.timestripper('19:48 7 thá 2010 (UTC)'))
+
+        ts_hy = self._make_ts('hy', (
+            ('Սեպտեմբեր', 'սեպտ.') if i == 9 else (f'ամիս{i}', f'ա{i}')
+            for i in range(1, 13)
+        ))
+        self.assertEqual(
+            ts_hy.timestripper('19:48 7 Սեպտ 2010 (UTC)'),
+            self._dt(2010, 9, 7, 19, 48),
+        )
+        self.assertIsNone(ts_hy.timestripper('19:48 7 սեպ 2010 (UTC)'))
 
 
 if __name__ == '__main__':
