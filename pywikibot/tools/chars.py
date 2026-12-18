@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from contextlib import suppress
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 from pywikibot.tools._unidata import _category_cf
@@ -138,4 +138,6 @@ def url2string(title: str,
                 first_exception = e
 
     # Couldn't convert, raise the first exception
-    raise cast('BaseException', first_exception)
+    if first_exception is None:
+        raise ValueError('encodings must not be empty')
+    raise first_exception

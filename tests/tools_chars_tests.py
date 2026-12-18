@@ -42,6 +42,11 @@ class CharsTestCase(TestCase):
                 invalid[char] = cat  # pragma: no cover
         self.assertIsEmpty(invalid.items())
 
+    def test_url2string_empty_encodings(self) -> None:
+        """Test url2string raises ValueError for empty encodings."""
+        with self.assertRaisesRegex(ValueError, 'encodings must not be empty'):
+            chars.url2string('abc%20def', [])
+
 
 if __name__ == '__main__':
     with suppress(SystemExit):
