@@ -445,7 +445,7 @@ class NamespacesDict(Mapping):
         namespaces = self._namespaces
         result = [NotImplemented if isinstance(ns, bool)
                   else self.lookup_name(ns)
-                  if isinstance(ns, str) and not ns.lstrip('-').isdigit()
+                  if isinstance(ns, str) and not ns.removeprefix('-').isdigit()
                   else namespaces.get(int(ns))
                   for ns in identifiers]
 

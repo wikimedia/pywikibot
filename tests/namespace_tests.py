@@ -264,6 +264,9 @@ class TestNamespacesDictLookupName(TestCase):
                     self.namespaces.resolve(values),
                     [self.namespaces[ns_id]] * len(values),
                 )
+        with self.assertRaisesRegex(
+                KeyError, r'Namespace identifier\(s\) not recognised: --1'):
+            self.namespaces.resolve('--1')
 
     def test_getattr(self) -> None:
         """Test NamespacesDict.__getattr__."""
