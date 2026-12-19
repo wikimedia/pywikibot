@@ -230,9 +230,9 @@ class TestParamInfo(DefaultSiteTestCase):
 
         with patch.object(pywikibot, 'warning') as w:
             pi.fetch('foobar')
-            with self.assertRaises(KeyError):
+            with self.assertRaisesRegex(KeyError, r"^'query\+foobar'$"):
                 pi.__getitem__('foobar')
-            with self.assertRaises(KeyError):
+            with self.assertRaisesRegex(KeyError, r"^'foobar\+foobar'$"):
                 pi.__getitem__('foobar+foobar')
         # The warning message may be different with older MW versions.
         self.assertIn('API warning (paraminfo): ',
