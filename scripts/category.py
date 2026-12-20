@@ -44,10 +44,13 @@ Options for *add* action:
 
 Options for *listify* action:
 
--append       This appends the list to the current page that is already
-              existing (appending to the bottom by default).
--overwrite    This overwrites the current page with the list even if
-              something is already there.
+Use at most one of -append, -prepend and -overwrite.
+
+-append       Add the list at the bottom of the output page.
+-prepend      Add the list at the top of the output page.
+-overwrite    Replace the contents of the output page with the list.
+-header:      Add a section heading above the new list. Use -header:Title
+              for level 2 or -header:3:Title to specify a level from 1 to 6.
 -showimages   This displays images rather than linking them in the list.
 -talkpages    This outputs the links to talk pages of the pages to be
               listified in addition to the pages themselves.
@@ -998,6 +1001,8 @@ class CategoryListifyRobot:
                  append: bool = False,
                  overwrite: bool = False,
                  show_images: bool = False, *,
+                 prepend: bool = False,
+                 header: str = '',
                  talk_pages: bool = False,
                  recurse: int | bool = False,
                  namespaces=None,
@@ -1005,6 +1010,8 @@ class CategoryListifyRobot:
         """Initializer."""
         self.edit_summary = edit_summary
         self.append = append
+        self.prepend = prepend
+        self.header = header
         self.overwrite = overwrite
         self.show_images = show_images
         self.site = pywikibot.Site()
@@ -1024,12 +1031,13 @@ class CategoryListifyRobot:
 
     def run(self) -> None:
         """Start bot."""
-        if self.list.exists() and not (self.append or self.overwrite):
+        if self.list.exists() and not (
+                self.append or self.prepend or self.overwrite):
             pywikibot.info(
                 f'Page {self.list.title()} already exists, aborting.\n')
             pywikibot.info(fill(
-                'Use -append option to append the list to the output page or '
-                '-overwrite option to overwrite the output page.'))
+                'Use -append or -prepend to add the list to the output page '
+                'or -overwrite to replace its contents.'))
             return
 
         set_of_articles = set(self.cat.articles(recurse=self.recurse,
@@ -1038,6 +1046,8 @@ class CategoryListifyRobot:
             set_of_articles.update(self.cat.subcategories())
 
         list_parts = []
+        if self.header:
+            list_parts.append(self.header + '\n')
         for article in sorted(set_of_articles):
             textlink = not (article.is_filepage() and self.show_images)
             list_parts.append(
@@ -1050,10 +1060,13 @@ class CategoryListifyRobot:
             list_parts.append('\n')
         list_string = ''.join(list_parts)
 
-        if self.list.text and self.append:
-            # append content by default at the bottom
-            list_string = self.list.text + '\n' + list_string
+        old_text = self.list.text
+        if self.append and old_text:
+            list_string = old_text + '\n' + list_string
             pywikibot.info('Category list appending...')
+        elif self.prepend and old_text:
+            list_string += '\n' + old_text
+            pywikibot.info('Category list prepending...')
 
         if not self.edit_summary:
             self.edit_summary = i18n.twtranslate(
@@ -1568,6 +1581,7 @@ _SETTING_FLAGS = {
     'overwrite': ('overwrite', True),
     'pagesonly': ('pagesonly', True),
     'person': ('sort_by_last_name', True),
+    'prepend': ('prepend', True),
     'rebuild': ('rebuild', True),
     'redirect': ('follow_redirects', True),
     'showimages': ('showimages', True),
@@ -1586,6 +1600,8 @@ class _CategorySettings:
     summary: str = ''
     inplace: bool = False
     append: bool = False
+    prepend: bool = False
+    header: str = ''
     overwrite: bool = False
     showimages: bool = False
     talkpages: bool = False
@@ -1607,6 +1623,24 @@ class _CategorySettings:
     generator_args: list[str] = field(default_factory=list)
 
 
+def _format_listify_header(value: str) -> str:
+    """Format a section heading from -header:[level:]title."""
+    level = 2
+    prefix, sep, title = value.partition(':')
+    if sep and re.fullmatch(r'[+-]?\d+', prefix):
+        level = int(prefix)
+        if not 1 <= level <= 6:
+            raise ValueError('The -header level must be between 1 and 6.')
+    else:
+        title = value
+
+    title = title.strip()
+    if not title or len(title.splitlines()) != 1:
+        raise ValueError('-header requires a non-empty, single-line title.')
+    marker = '=' * level
+    return f'{marker} {title} {marker}'
+
+
 def _handle_option(
     settings: _CategorySettings,
     option: str,
@@ -1620,6 +1654,8 @@ def _handle_option(
         settings.options[option] = value.replace('_', ' ')
     elif option == 'summary':
         settings.summary = value
+    elif option == 'header':
+        settings.header = _format_listify_header(value)
     elif option == 'match':
         settings.title_regex = value or pywikibot.input(
             'Which regular expression should affected objects match?')
@@ -1653,6 +1689,12 @@ def _parse_args(args: Sequence[str]) -> _CategorySettings:
         option, _, value = arg[1:].partition(':')
         if not _handle_option(settings, option, value):
             settings.generator_args.append(arg)
+
+    if settings.action == 'listify':
+        if sum((settings.append, settings.prepend, settings.overwrite)) > 1:
+            raise ValueError('Choose one of -append, -prepend or -overwrite.')
+    elif settings.prepend or settings.header:
+        raise ValueError('-prepend and -header require the listify action.')
 
     return settings
 
@@ -1803,7 +1845,8 @@ def _build_listify_bot(
     return CategoryListifyRobot(
         settings.options.get('from'), settings.options.get('to'),
         settings.summary, settings.append, settings.overwrite,
-        settings.showimages, talk_pages=settings.talkpages,
+        settings.showimages, prepend=settings.prepend, header=settings.header,
+        talk_pages=settings.talkpages,
         recurse=settings.options.get('recurse', False),
         namespaces=generator_factory.namespaces, **settings.options)
 
@@ -1867,7 +1910,11 @@ def main(*args: str) -> None:
 
     :param args: command line arguments.
     """
-    settings = _parse_args(args)
+    try:
+        settings = _parse_args(args)
+    except ValueError as exc:
+        suggest_help(additional_text=str(exc))
+        return
     generator_factory = _configure_generator_factory(settings)
     if suggest_help(
         unknown_parameters=settings.unknown,

@@ -207,6 +207,89 @@ class TestCategoryArguments(TestCase):
         self.assertEqual(settings.unknown, ['-page:Example'])
 
 
+class TestCategoryListify(TestCase):
+
+    """Test category list placement without editing a wiki."""
+
+    net = False
+
+    def _listify(self, *args: str, text: str | None = 'Existing') -> Mock:
+        """Run listify and return the mock destination page."""
+        with (
+            patch.object(pywikibot, 'handle_args', side_effect=lambda x: x),
+            patch.object(pywikibot, 'Site') as site,
+            patch.object(pywikibot, 'Category') as source,
+            patch.object(pywikibot, 'Page') as target,
+        ):
+            site.return_value.namespaces.resolve.return_value = []
+            article = Mock()
+            article.title.return_value = '[[Hyderabad]]'
+            source.return_value.articles.return_value = [article]
+            source.return_value.subcategories.return_value = []
+            page = target.return_value
+            page.exists.return_value = text is not None
+            page.text = text or ''
+            settings = category._parse_args(
+                ('listify', '-from:Cities', '-to:Report', '-summary:Test',
+                 *args))
+            bot = category._build_listify_bot(settings, Mock(namespaces=[]))
+            bot.run()
+        return page
+
+    def test_list_placement(self) -> None:
+        """Preserve the old page except when explicitly overwriting it."""
+        item = '* [[Hyderabad]]\n'
+        for option, expected in (
+            ('-append', 'Existing\n' + item),
+            ('-prepend', item + '\nExisting'),
+            ('-overwrite', item),
+        ):
+            with self.subTest(option=option):
+                page = self._listify(option)
+                page.put.assert_called_once_with(expected, summary='Test')
+
+    def test_header(self) -> None:
+        """Place the heading immediately above the new list."""
+        page = self._listify('-prepend', '-header:Telangana')
+        page.put.assert_called_once_with(
+            '== Telangana ==\n* [[Hyderabad]]\n\nExisting', summary='Test')
+        page = self._listify('-append', '-header:3:Cities: India', '-prefix:#')
+        page.put.assert_called_once_with(
+            'Existing\n=== Cities: India ===\n# [[Hyderabad]]\n',
+            summary='Test')
+
+    def test_header_without_placement(self) -> None:
+        """A heading alone may create a page but cannot replace one."""
+        self._listify('-header:Cities').put.assert_not_called()
+        page = self._listify('-header:Cities', text=None)
+        page.put.assert_called_once_with(
+            '== Cities ==\n* [[Hyderabad]]\n', summary='Test')
+
+    def test_empty_destination(self) -> None:
+        """Avoid an extra separator when prepending to an empty page."""
+        page = self._listify('-prepend', text='')
+        page.put.assert_called_once_with('* [[Hyderabad]]\n', summary='Test')
+
+    @patch.object(pywikibot, 'handle_args', side_effect=lambda x: x)
+    def test_invalid_options(self, handle_args) -> None:
+        """Reject ambiguous placement and malformed headers before edits."""
+        for args in (
+            ('-append', '-prepend'), ('-prepend', '-overwrite'),
+            ('-append', '-overwrite'), ('-header',), ('-header:3:',),
+            ('-header:0:Cities',), ('-header:7:Cities',),
+            ('-header:Cities\nOther',),
+        ):
+            with (
+                self.subTest(args=args),
+                patch.object(category, 'suggest_help') as help_mock,
+                patch.object(category, '_build_bot') as build_bot,
+            ):
+                category.main('listify', *args)
+                help_mock.assert_called_once()
+                self.assertIn('additional_text', help_mock.call_args.kwargs)
+                build_bot.assert_not_called()
+
+
 class TestCategoryBotConstruction(TestCase):
 
     """Test construction of category action bots."""
