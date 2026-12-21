@@ -567,7 +567,8 @@ class TestAutoconfirmedTimestamp(TestCase):
                 'editcount': 0,
             }},
         )
-        with self.assertRaises(NotImplementedError):
+        with self.assertRaisesRegex(
+                NotImplementedError, r'Unsupported autopromote condition:'):
             bad_cond_site.autoconfirmed_timestamp('Alice')
 
         bad_op_site = _AutopromoteSite(
@@ -581,7 +582,8 @@ class TestAutoconfirmedTimestamp(TestCase):
                 'editcount': 0,
             }},
         )
-        with self.assertRaises(NotImplementedError):
+        with self.assertRaisesRegex(
+                NotImplementedError, r'Unsupported autopromote operand:'):
             bad_op_site.autoconfirmed_timestamp('Alice')
 
 
