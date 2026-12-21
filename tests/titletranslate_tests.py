@@ -8,12 +8,13 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import PropertyMock
 
 from pywikibot.titletranslate import translate
-from tests.aspects import TestCase
+from tests.aspects import PatchingTestCase
 
 
-class TestTitleTranslate(TestCase):
+class TestTitleTranslate(PatchingTestCase):
 
     """Tests for titletranslate module."""
 
@@ -35,8 +36,15 @@ class TestTitleTranslate(TestCase):
     def test_translate(self, key) -> None:
         """Test translate method."""
         site = self.get_site(key)
+
+        self.patch(
+            type(site.family),
+            'languages_by_size',
+            PropertyMock(return_value=['en', 'de', 'zh', 'fr', 'nl', 'es']),
+        )
+
         result = translate(page=self.get_mainpage(site), auto=False,
-                           hints=['5:', 'nl,en,th'], site=site)
+                           hints=['5:', 'nl,it,th'], site=site)
         self.assertLength(result, 6)
         result = translate(page=self.get_mainpage(site))
         self.assertIsEmpty(result)
