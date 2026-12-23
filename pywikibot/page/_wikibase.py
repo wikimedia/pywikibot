@@ -299,8 +299,13 @@ class WikibaseEntity:
 
          .. version-changed:: 8.0.1
             Copy snak IDs/hashes (:phab:`T327607`)
+         .. version-changed:: 12.0
+            Raise a ValueError if the entity needs to be reloaded before
+            saving local qualifier edits.
 
         :param data: Data to be saved
+        :raises ValueError: if the entity needs to be reloaded before
+            saving local qualifier edits
         """
         update_self = False
         if data is None:
@@ -1722,6 +1727,8 @@ class Claim(Property):
        Qualifiers and reference groups loaded from JSON use :class:`dict`
        instead of :class:`collections.OrderedDict`. Insertion order is
        preserved; mapping equality no longer depends on key order.
+    .. version-changed:: 12.0
+       Defer conversion of CommonsMedia claim targets until accessed.
     """
 
     TARGET_CONVERTER = {
@@ -2087,8 +2094,13 @@ class Claim(Property):
 
         For a saved qualifier, update it on its parent statement. If its
         hash is missing, reload the entity and reacquire the qualifier.
-        If the entity has no cached baseline or Wikibase merges a concurrent
-        edit, reload the entity before the next implicit editEntity() save.
+        If the entity has no cached baseline or Wikibase merges a
+        concurrent edit, reload the entity before the next implicit
+        :meth:`editEntity()<WikibasePage.editEntity>` save.
+
+        .. version-changed:: 12.0
+           Support changing the target of saved qualifiers on their
+           parent statement.
 
         :param value: The new target value.
         :param snaktype: The new snak type ('value', 'somevalue', or
@@ -2098,6 +2110,7 @@ class Claim(Property):
         if self.isQualifier:
             self._change_qualifier_target(value, snaktype, **kwargs)
             return
+
         if value:
             self.setTarget(value)
 
@@ -2178,14 +2191,24 @@ class Claim(Property):
         self.rank = rank
         return self.on_item.repo.save_claim(self, **kwargs)
 
-    def changeSnakType(self, value=None, **kwargs) -> None:
+    def changeSnakType(
+        self,
+        value: Literal['value', 'somevalue', 'novalue'] | None = None,
+        **kwargs
+    ) -> None:
         """Save the new snak value.
 
-        TODO: Is this function really needed?
+        .. version-changed:: 12.0
+           Support changing the snak type of saved qualifiers.
+
+        :param value: The new snak type.
+        :param kwargs: Additional keyword arguments passed to
+            :meth:`changeTarget`.
         """
         if self.isQualifier:
             self.changeTarget(snaktype=value or self.getSnakType(), **kwargs)
             return
+
         if value:
             self.setSnakType(value)
         self.changeTarget(snaktype=self.getSnakType(), **kwargs)
@@ -2249,15 +2272,22 @@ class Claim(Property):
             source_dict[source.getID()].append(source)
             self.sources.remove(source_dict)
 
-    def addQualifier(self, qualifier, **kwargs) -> None:
+    def addQualifier(self, qualifier: Claim, **kwargs) -> None:
         """Add the given qualifier.
 
-        After reloading the entity, reacquire the statement before adding
-        qualifiers. If the entity has no cached baseline or Wikibase merges
-        a concurrent edit, reload it before the next implicit editEntity().
+        After reloading the entity, reacquire the statement before
+        addingvqualifiers. If the entity has no cached baseline or
+        Wikibase merges a concurrent edit, reload it before the next
+        implicit :meth:`editEntity()<WikibasePage.editEntity>`.
+
+        .. version-changed:: 12.0
+           Keep the entity cache consistent when adding qualifiers to
+           saved statements and reject qualifier instances already
+           attached to a statement.
 
         :param qualifier: The qualifier to add
-        :type qualifier: pywikibot.page.Claim
+        :raises ValueError: if the qualifier is already attached to an
+            entity or statement.
         """
         self._assert_mainsnak('Cannot add qualifiers to a {}')
         if (qualifier.on_item is not None
@@ -2832,6 +2862,10 @@ class LexemeForm(LexemeSubEntity):
 
     def edit_elements(self, data: dict, **kwargs) -> None:
         """Update form elements.
+
+        .. version-changed:: 12.0
+           Refresh representations and grammatical features after
+           successful edits.
 
         :param data: Data to be saved
         """

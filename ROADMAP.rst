@@ -3,12 +3,17 @@ Release 12
 
 **Improvements**
 
+* Various performance, stability, and code quality improvements.
+* Use lazy formatting in :mod:`logging` calls. (:phab:`T438257`)
+* Add :meth:`pywikibot.User.autoconfirmed_timestamp` and
+  :meth:`APISite.autoconfirmed_timestamp()<pywikibot.site._apisite.APISite.autoconfirmed_timestamp>`
+  method. (:phab:`T446689`)
+* Update saved qualifiers by hash in :meth:`page.Claim.changeTarget`. (:phab:`T186198`)
 * Add :meth:`newly_categorized()<pywikibot.Category.newly_categorized>`  method to
   :class:`pywikibot.Category`. (:phab:`T440739`)
 * Report hCaptcha edit failures with :exc:`exceptions.CaptchaError`. (:phab:`T444003`)
 * Retry WikiHistory call on :exc:`exceptions.ServerError` with
   :meth:`WikiBlameMixin.authorship()<page._toolforge.WikiBlameMixin.authorship>`. (:phab:`T446347`)
-* Various performance, stability, and code quality improvements.
 * L10N updates
 * Add crop support to OCR in :class:`proofreadpage.ProofreadPage`. (:phab:`T443552`)
 * Add missing language mappings for ar, as, mr and ur to
@@ -24,6 +29,23 @@ Release 12
 
 **Bugfixes**
 
+* Handle None response in :meth:`data.sparql.SparqlQuery.ask`. (:phab:`T449195`)
+* Support iterators in :meth:`tools.formatter.SequenceOutputter.out` (:phab:`T449667`)
+* Raise KeyError in :meth:`NamespacesDict.resolve()
+  <pywikibot.site._namespace.NamespacesDict.resolve>` for '--1' (:phab:`T449771`)
+* Handle Spanish month name changes in :class:`textlib.TimeStripper` (:phab:`T448089`)
+* Raise ValueError in :func:`tools.chars.url2string` when encodings is empty. (:phab:`T449768`)
+* Handle empty uri list in :meth:`data.memento.get_closest_memento_url`. (:phab:`T449544`)
+* Return empty list in :meth:`data.wikistats.WikiStats.sorted` when data is empty. (:phab:`T449348`)
+* Refresh form elements in :meth:`page.LexemeForm.edit_elements` after successful edits.
+* Defer commonsMedia claim conversion until :attr:`page.Claim.target` access. (:phab:`T168222`)
+* Fix parent lookup for unsaved forms in :meth:`page.LexemeSubEntity.on_lexeme`.
+* Preserve literal braces in :meth:`bot_choice.Option.formatted`. (:phab:`T448065`)
+* Fix :class:`data.api.OptionSet` key validation. (:phab:`T447869`)
+* Fix logging error when formatting captured warnings in :meth:`bot.LoggingFormatter.format`.
+  (:phab:`T393957`)
+* Catch ImportError in :mod:`textlib`. (:phab:`T446999`)
+* Fix false positives in :func:`t4xtlib.does_text_contain_section`. (:phab:`T445996`)
 * Fix nested *removetags* and *keeptags* in :class:`textlib.GetDataHTML`. (:phab:`T446941`)
 * Match spaces and unicode whitespace in :func:`textlib.expandmarker`. (:phab:`T446371`)
 * Set default site in :func:`textlib.extract_sections`. (:phab:`T446482`)

@@ -13,6 +13,12 @@ archivebot
   template parameter while preserving parent section hierarchies.
   (:phab:`T119791`)
 
+category
+^^^^^^^^
+
+* Support *-prepend* and *-header* options in listify. (:phab:`T205200`)
+
+
 coordinate_import
 ^^^^^^^^^^^^^^^^^
 

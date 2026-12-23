@@ -103,6 +103,8 @@ def url2string(title: str,
 
     .. version-changed:: 8.4
        Ignore *LookupError* and try other encodings.
+    .. version-changed:: 12.0
+       Raise ValueError instead of TypeError when encodings is empty.
 
     .. seealso:: :python:`urllib.parse.unquote
        <library/urllib.parse.html#urllib.parse.unquote>`
@@ -123,8 +125,9 @@ def url2string(title: str,
     :param title: URL-encoded character data to convert
     :param encodings: Encodings to attempt to use during conversion.
 
-    :raise UnicodeError: Could not convert using any encoding.
-    :raise LookupError: unknown encoding
+    :raises UnicodeError: Could not convert using any encoding.
+    :raises LookupError: unknown encoding.
+    :raises ValueError: *encodings* is empty.
     """
     if isinstance(encodings, str):
         return unquote(title, encodings, errors='strict')

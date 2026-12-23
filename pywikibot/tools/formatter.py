@@ -39,7 +39,12 @@ class SequenceOutputter:
 
     @property
     def out(self):
-        """Create the text with one item on each line."""
+        """Create the text with one item on each line.
+
+        .. version-changed:: 12.0
+           Support iterators and generators as documented for
+           ``self.sequence``.
+        """
         try:
             length = len(self.sequence)
         except TypeError:

@@ -200,7 +200,7 @@ Version history:
 .. version-changed:: 11.0
    The ``-namespace`` option is now respected by ``-page`` option.
 
-.. version-changed:: next
+.. version-changed:: 12.0
    The ``level`` template parameter was added.
 """
 from __future__ import annotations

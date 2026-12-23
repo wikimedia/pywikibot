@@ -201,7 +201,13 @@ class SparqlQuery(WaitingMixin):
             headers: dict[str, str] | None = None) -> bool:
         """Run SPARQL ASK query and return boolean result.
 
+        .. version-changed:: 12.0
+           Validate the SPARQL response and raise ValueError if it does
+           not contain a valid boolean result.
+
         :param query: Query text
+        :raises ValueError: if the response does not contain a boolean
+            result or the result is not a bool.
         """
         if headers is None:
             headers = DEFAULT_HEADERS
