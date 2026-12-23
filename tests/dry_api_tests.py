@@ -333,14 +333,12 @@ class DryCaptchaTests(DefaultSiteTestCase):
                 patch.object(pywikibot.config, 'solve_captcha', solve),
             ):
                 self.http_request.reset_mock()
-                with self.assertRaises(CaptchaError) as context:
+                msg = (
+                    f'hCaptcha is required for this edit on {self.site}.*'
+                    r"wiki's web interface.*skipcaptcha"
+                )
+                with self.assertRaisesRegex(CaptchaError, msg):
                     self.submit(action, result)
-                message = str(context.exception)
-                self.assertIn(
-                    f'hCaptcha is required for this edit on {self.site}',
-                    message)
-                self.assertIn("wiki's web interface", message)
-                self.assertIn('skipcaptcha', message)
                 self.http_request.assert_called_once()
 
     def test_legacy_captcha(self) -> None:
