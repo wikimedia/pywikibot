@@ -1824,7 +1824,7 @@ class TestFactoryGenerator(DefaultSiteTestCase):
     def test_querypage_generator_with_invalid_page(self) -> None:
         """Test generator of pages with lint errors."""
         gf = pagegenerators.GeneratorFactory(site=self.site)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, 'dummy not in'):
             gf.handle_arg('-querypage:dummy')
 
     def test_querypage_generator_with_no_page(self) -> None:
