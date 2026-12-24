@@ -277,15 +277,21 @@ class TestSparqlAsk(TestCase):
             endpoint='https://example.org/sparql',
             entity_url='https://example.org/entity/',
         )
-        with patch.object(q, 'query', return_value=None):
-            with self.assertRaises(ValueError):
-                q.ask('ASK { ?s ?p ?o }')
-        with patch.object(q, 'query', return_value={}):
-            with self.assertRaises(ValueError):
-                q.ask('ASK { ?s ?p ?o }')
-        with patch.object(q, 'query', return_value={'boolean': 'unexpected'}):
-            with self.assertRaises(ValueError):
-                q.ask('ASK { ?s ?p ?o }')
+        with (
+            patch.object(q, 'query', return_value=None),
+            self.assertRaisesRegex(ValueError, 'No boolean result'),
+        ):
+            q.ask('ASK { ?s ?p ?o }')
+        with (
+            patch.object(q, 'query', return_value={}),
+            self.assertRaisesRegex(ValueError, 'No boolean result'),
+        ):
+            q.ask('ASK { ?s ?p ?o }')
+        with (
+            patch.object(q, 'query', return_value={'boolean': 'unexpected'}),
+            self.assertRaisesRegex(ValueError, 'Unexpected boolean'),
+        ):
+            q.ask('ASK { ?s ?p ?o }')
         with patch.object(q, 'query', return_value={'boolean': True}):
             self.assertTrue(q.ask('ASK { ?s ?p ?o }'))
 
