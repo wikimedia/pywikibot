@@ -2335,7 +2335,7 @@ class TestPagePreloading(DefaultSiteTestCase):
             page._link._text += ' '
 
         gen = mysite.preloadpages(links, groupsize=5)
-        for count, page in enumerate(gen):
+        for count, page in enumerate(self.assertHasItems(gen)):
             self.assertIsInstance(page, pywikibot.Page)
             self.assertIsInstance(page.exists(), bool)
             if page.exists():
@@ -2362,7 +2362,7 @@ class TestPagePreloading(DefaultSiteTestCase):
             del page._pageid
 
         gen = mysite.preloadpages(links, groupsize=5)
-        for count, page in enumerate(gen):
+        for count, page in enumerate(self.assertHasItems(gen)):
             self.assertIsInstance(page, pywikibot.Page)
             self.assertIsInstance(page.exists(), bool)
             if page.exists():
@@ -2388,7 +2388,7 @@ class TestPagePreloading(DefaultSiteTestCase):
             del page._pageid
 
         gen = mysite.preloadpages(links, groupsize=5)
-        for count, page in enumerate(gen):
+        for count, page in enumerate(self.assertHasItems(gen)):
             self.assertIsInstance(page, pywikibot.Page)
             self.assertIsInstance(page.exists(), bool)
             self.assertFalse(page.exists(), f'page {page} exists')
