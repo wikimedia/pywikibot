@@ -77,7 +77,10 @@ class TestDryApiFunctions(DefaultSiteTestCase):
                           max_retries=0)
         req.last_error = {'code': 'error', 'info': 'error'}
 
-        with self.assertRaises(pywikibot.exceptions.ApiTimeoutError) as cm:
+        with self.assertRaisesRegex(
+            pywikibot.exceptions.ApiTimeoutError,
+            r'Maximum retries attempted without success\.',
+        ) as cm:
             req.wait(site=self.site, uri=uri)
 
         self.assertIs(cm.exception.site, self.site)
