@@ -336,10 +336,8 @@ class TestFlaggedRevsReview(PatchingTestCase):
             other={},
         )
 
-        with self.assertRaises(APIError) as cm:
+        with self.assertRaisesRegex(APIError, '^notoken: No CSRF token'):
             self.site.review_revision(revid=999)
-
-        self.assertEqual(cm.exception.code, 'notoken')
 
     def test_review_insufficient_rights(self) -> None:
         """User without ``review`` right gets ``permissiondenied``."""
@@ -349,10 +347,12 @@ class TestFlaggedRevsReview(PatchingTestCase):
             other={},
         )
 
-        with self.assertRaises(APIError) as cm:
+        with self.assertRaisesRegex(
+            APIError,
+            "^permissiondenied: You don't have permission to review "
+            r'revisions\.',
+        ):
             self.site.review_revision(revid=888)
-
-        self.assertEqual(cm.exception.code, 'permissiondenied')
 
     def test_review_defaults(self) -> None:
         """Calling review() with only revid and token is allowed."""
