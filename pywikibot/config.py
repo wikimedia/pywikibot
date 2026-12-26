@@ -12,13 +12,14 @@ within the users home. See :py:obj:`get_base_dir` for more information.
 A different file name can be specified with the global `-config` option.
 
 If user config file cannot be found in any of those locations, this
-module will fail to load unless the environment variable
-`PYWIKIBOT_NO_USER_CONFIG` is set to a value other than `'0'`. i.e.
-`PYWIKIBOT_NO_USER_CONFIG=1` will allow config to load without a user
-config file. However, warnings will be shown if a user config file was
-not loaded. To prevent these warnings, set `PYWIKIBOT_NO_USER_CONFIG=2`.
-If Pywikibot is installed as a site-package the behaviour is like
-`PYWIKIBOT_NO_USER_CONFIG=2` is set.
+module still loads with default settings without raising an error. To
+restore the old failure behaviour, set `PYWIKIBOT_NO_USER_CONFIG=0`.
+Setting `PYWIKIBOT_NO_USER_CONFIG=1` allows config to load without a
+user config file while showing warnings if a user config file was not
+loaded. `PYWIKIBOT_NO_USER_CONFIG=2` (the default when unset) prevents
+these warnings. If no username is configured in `user-config.py`, the
+environment variables `PYWIKIBOT_USERNAME` or `PWB_USERNAME` are used
+as fallback.
 
 Functions made available to user config file:
 
@@ -81,7 +82,7 @@ OSWIN32 = sys.platform == 'win32'
 _imports = frozenset(name for name in globals() if not name.startswith('_'))
 
 __no_user_config = getenv('PYWIKIBOT_NO_USER_CONFIG')
-if __no_user_config is None and 'site-packages' in Path(__file__).parts:
+if __no_user_config is None:
     __no_user_config = '2'
 elif __no_user_config == '0':
     __no_user_config = None
@@ -319,8 +320,10 @@ def get_base_dir(test_directory: str | os.PathLike[str] | None = None,
          `'.pywikibot'` directory (Unix and similar) under the user's
          home directory.
 
-    Set `PYWIKIBOT_NO_USER_CONFIG=1` to disable loading user config file
-    (`user-config.py`) or install Pywikibot as a site-package.
+    Loading a missing default `user-config.py` is allowed by default
+    (equivalent to `PYWIKIBOT_NO_USER_CONFIG=2`). Set
+    `PYWIKIBOT_NO_USER_CONFIG=0` to raise a :exc:`RuntimeError` if it is
+    missing, or `PYWIKIBOT_NO_USER_CONFIG=1` to emit warnings.
 
     .. version-changed:: 7.7
        Added the *config_file* parameter.
@@ -391,7 +394,10 @@ def get_base_dir(test_directory: str | os.PathLike[str] | None = None,
     if not exists(base_dir):
         exc_text = f'No {config_file} found in directory {base_dir!r}.\n'
 
-        if __no_user_config is None:
+        if __no_user_config is None or (
+            config_file != 'user-config.py'
+            and getenv('PYWIKIBOT_NO_USER_CONFIG') is None
+        ):
             assert get_base_dir.__doc__ is not None
             exc_text += (
                 f'\nPlease check that {config_file} is stored in the correct'
@@ -1121,6 +1127,12 @@ if family == 'wikipedia' and mylang == 'language':
         warning('family and mylang are not set.\n'
                 "Defaulting to family='wikipedia' and mylang='test'.")
     mylang = 'test'
+
+# Fallback to environment username when no user-config username is defined
+if not usernames:
+    _env_username = getenv('PYWIKIBOT_USERNAME') or getenv('PWB_USERNAME')
+    if _env_username:
+        usernames['*']['*'] = _env_username
 
 # SECURITY WARNINGS
 if not ignore_file_security_warnings:

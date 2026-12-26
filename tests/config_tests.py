@@ -7,6 +7,9 @@
 """Test cases for the :mod:`config` module."""
 from __future__ import annotations
 
+import json
+import os
+import subprocess
 import sys
 import unittest
 from contextlib import suppress
@@ -134,6 +137,116 @@ class ConfigPathTestCase(TestCase):
             patch.object(config, 'base_dir', base)
         ):
             self.assertEqual(config.shortpath(path), path)
+
+
+class NoUserConfigTestCase(TestCase):
+
+    """Test loading config without user-config.py."""
+
+    net = False
+
+    def _run_config_import(
+        self,
+        tmp_dir: str,
+        env_overrides: dict[str, str | None],
+        extra_args: list[str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        """Import pywikibot.config in an isolated subprocess."""
+        env = os.environ.copy()
+        for key in ('PYWIKIBOT_NO_USER_CONFIG', 'PYWIKIBOT_DIR',
+                    'PYWIKIBOT_DIR_PWB', 'PYWIKIBOT_USERNAME',
+                    'PWB_USERNAME'):
+            env.pop(key, None)
+        env['HOME'] = tmp_dir
+        env['USERPROFILE'] = tmp_dir
+        env['PYWIKIBOT_DIR'] = tmp_dir
+        env['PYTHONPATH'] = str(Path(__file__).resolve().parents[1])
+        for key, value in env_overrides.items():
+            if value is None:
+                env.pop(key, None)
+            else:
+                env[key] = value
+
+        code = (
+            'import json, pywikibot.config as c; '
+            'print(json.dumps({'
+            '"family": c.family, '
+            '"mylang": c.mylang, '
+            '"usernames": {k: dict(v) for k, v in c.usernames.items()}'
+            '}))'
+        )
+        args = [sys.executable, '-c', code, *(extra_args or [])]
+        return subprocess.run(
+            args,
+            cwd=tmp_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_default_without_user_config(self) -> None:
+        """Default import succeeds silently with wikipedia:test."""
+        with TemporaryDirectory() as tmp:
+            proc = self._run_config_import(tmp, {})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(data['family'], 'wikipedia')
+        self.assertEqual(data['mylang'], 'test')
+        self.assertEqual(data['usernames'], {})
+        self.assertNotIn('cannot be loaded', proc.stderr)
+        self.assertNotIn('family and mylang are not set', proc.stderr)
+
+    def test_no_user_config_zero_raises(self) -> None:
+        """PYWIKIBOT_NO_USER_CONFIG=0 raises RuntimeError when missing."""
+        with TemporaryDirectory() as tmp:
+            proc = self._run_config_import(
+                tmp, {'PYWIKIBOT_NO_USER_CONFIG': '0'})
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn('RuntimeError', proc.stderr)
+
+    def test_no_user_config_one_warns(self) -> None:
+        """PYWIKIBOT_NO_USER_CONFIG=1 succeeds and warns when missing."""
+        with TemporaryDirectory() as tmp:
+            proc = self._run_config_import(
+                tmp, {'PYWIKIBOT_NO_USER_CONFIG': '1'})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn('cannot be loaded', proc.stdout + proc.stderr)
+
+    def test_custom_config_missing_raises(self) -> None:
+        """Explicit missing -config: raises RuntimeError when env unset."""
+        with TemporaryDirectory() as tmp:
+            proc = self._run_config_import(
+                tmp, {}, extra_args=['-config:missing-custom.py'])
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn('RuntimeError', proc.stderr)
+
+    def test_env_username_fallback(self) -> None:
+        """PYWIKIBOT_USERNAME and PWB_USERNAME act as fallback."""
+        for var, name in (('PYWIKIBOT_USERNAME', 'EnvUser'),
+                          ('PWB_USERNAME', 'ToolUser')):
+            with self.subTest(var=var), TemporaryDirectory() as tmp:
+                proc = self._run_config_import(tmp, {var: name})
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                data = json.loads(proc.stdout.strip().splitlines()[-1])
+                self.assertEqual(data['usernames'], {'*': {'*': name}})
+
+    def test_env_username_does_not_override_config(self) -> None:
+        """Explicit usernames in user-config.py take precedence over env."""
+        with TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / 'user-config.py'
+            cfg.write_text(
+                "family = 'wikipedia'\n"
+                "mylang = 'en'\n"
+                "usernames['wikipedia']['en'] = 'ConfigUser'\n",
+                encoding='utf-8',
+            )
+            proc = self._run_config_import(
+                tmp, {'PYWIKIBOT_USERNAME': 'EnvUser'})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        data = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(data['usernames'],
+                         {'wikipedia': {'en': 'ConfigUser'}})
 
 
 if __name__ == '__main__':

@@ -311,25 +311,7 @@ os.environ['PYWIKIBOT_DIR_PWB'] = str(wrapper_dir)
 try:
     import pywikibot as pwb
 except RuntimeError as e:  # pragma: no cover
-    os.environ['PYWIKIBOT_NO_USER_CONFIG'] = '2'
-    import pywikibot as pwb
-
-    # user config file to be created
-    if filename is not None and not (filename.startswith('generate_')
-                                     or filename == 'version.py'):
-        from pywikibot.config import user_config_file
-        if user_config_file != 'user-config.py':
-            # do not create a user config file if name is not default
-            sys.exit(e)
-
-        print('NOTE: user-config.py was not found!')
-        print('Please follow the prompts to create it:')
-        run_python_file(
-            str(wrapper_dir.joinpath('generate_user_files.py')), [])
-        # because we have loaded pywikibot without user-config.py loaded,
-        # we need to re-start the entire process. Ask the user to do so.
-        print('Now, you have to re-execute the command to start your script.')
-        sys.exit(1)
+    sys.exit(e)
 except ModuleNotFoundError as module:  # raised in textlib or backports
     print(f"""
 {module.msg}
