@@ -13,7 +13,7 @@ import unittest
 from collections import defaultdict
 from contextlib import suppress
 from typing import NoReturn
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pywikibot.family
 import pywikibot.site
@@ -1025,6 +1025,338 @@ class TestLagpattern(DefaultSiteTestCase):
             lag = api._requests.lagpattern.search(info)
             self.assertIsNotNone(lag)
             self.assertEqual(float(lag['lag']), time)
+
+
+class TestRequestRedaction(DefaultSiteTestCase):
+
+    """Test redaction of sensitive data in API request logging."""
+
+    dry = True
+
+    SECRET_PW = 'dummy-pw-value'
+    SECRET_TOK = 'dummy-tok-value'
+    SECRET_RETYPE = 'dummy-retype-value'
+    SECRET_OATH = 'dummy-oath-value'
+    SECRET_CLIENT = 'dummy-client-secret-value'
+    SECRET_COOKIE = 'sessionid=dummy-cookie-value'
+    SECRET_AUTH = 'Bearer dummy-auth-value'
+    SECRET_PROXY = 'Basic dummy-proxy-value'
+    SECRET_APIKEY = 'dummy-apikey-value'
+
+    def _make_request(self, **extra: str) -> api.Request:
+        """Create a dry API Request containing dummy sensitive params."""
+        params = {
+            'action': 'login',
+            'lgname': 'ExampleUser',
+            'lgpassword': self.SECRET_PW,
+            'lgtoken': self.SECRET_TOK,
+            'retype': self.SECRET_RETYPE,
+            'oath_token': self.SECRET_OATH,
+            'client_secret': self.SECRET_CLIENT,
+            **extra,
+        }
+        return api.Request(site=self.get_site(), parameters=params)
+
+    def _assert_no_secrets(self, text: str) -> None:
+        """Assert that no dummy secret value appears in *text*."""
+        for secret in (
+            self.SECRET_PW,
+            self.SECRET_TOK,
+            self.SECRET_RETYPE,
+            self.SECRET_OATH,
+            self.SECRET_CLIENT,
+        ):
+            self.assertNotIn(secret, text)
+
+    def test_redact_data_matches_keys_and_case(self) -> None:
+        """Test _redact_data matches exact, suffix, and mixed-case keys."""
+        data = {
+            'action': 'login',
+            'lgname': 'ExampleUser',
+            'api_key': self.SECRET_APIKEY,
+            'client_key': 'dummy-client-key',
+            'code_verifier': 'dummy-code-verifier',
+            'cookie': self.SECRET_COOKIE,
+            'credential': 'dummy-credential',
+            'passwd': 'dummy-passwd',
+            'private_key': 'dummy-private-key',
+            'refresh_token': 'dummy-refresh-token',
+            'retype': self.SECRET_RETYPE,
+            'oath_token': self.SECRET_OATH,
+            'custom_password': self.SECRET_PW,
+            'client_secret': self.SECRET_CLIENT,
+            'LgPassword': self.SECRET_PW,
+            'CSRF_TOKEN': self.SECRET_TOK,
+            'secret': 'dummy-raw-secret',
+        }
+        redacted = api._requests.Request._redact_data(
+            data, api._requests.SENSITIVE_PARAMS)
+        self.assertEqual(redacted['action'], 'login')
+        self.assertEqual(redacted['lgname'], 'ExampleUser')
+        # Original mapping must not be mutated.
+        self.assertEqual(data['custom_password'], self.SECRET_PW)
+        for key in data:
+            if key in ('action', 'lgname'):
+                continue
+            with self.subTest(key=key):
+                self.assertEqual(redacted[key], api._requests.REDACTED)
+
+    def test_http_param_string_redaction_and_payload(self) -> None:
+        """Test _http_param_string redacts logs without mutating payload."""
+        req = self._make_request()
+        raw_paramstring = req._http_param_string()
+        redacted_paramstring = req._http_param_string(redact=True)
+
+        self.assertIn(self.SECRET_PW, raw_paramstring)
+        self.assertIn(self.SECRET_TOK, raw_paramstring)
+        self.assertIn('action=login', redacted_paramstring)
+        self.assertIn('lgname=ExampleUser', redacted_paramstring)
+        self._assert_no_secrets(redacted_paramstring)
+        self.assertIn('%5BREDACTED%5D', redacted_paramstring)
+
+    def test_str_and_repr_redaction(self) -> None:
+        """Test Request.__str__ and __repr__ redact sensitive params."""
+        req = self._make_request()
+        for rendered in (str(req), repr(req)):
+            self._assert_no_secrets(rendered)
+            self.assertIn('action=login', rendered)
+            self.assertIn('lgname=ExampleUser', rendered)
+            self.assertIn(api._requests.REDACTED, rendered)
+
+    def test_get_request_params_get_and_post(self) -> None:
+        """Test _get_request_params redacts GET URI and POST body logs."""
+        for use_get in (True, False):
+            with self.subTest(use_get=use_get):
+                req = self._make_request()
+                paramstring = req._http_param_string()
+                with patch('pywikibot.debug') as mock_debug:
+                    (res_get, uri, body, headers, log_uri,
+                     log_msg) = req._get_request_params(use_get, paramstring)
+
+                self.assertEqual(res_get, use_get)
+                self.assertEqual(
+                    headers['Content-Type'],
+                    'application/x-www-form-urlencoded',
+                )
+                if use_get:
+                    self.assertIsNone(body)
+                    self.assertIn(self.SECRET_PW, uri)
+                    self._assert_no_secrets(log_uri)
+                    self.assertIn('%5BREDACTED%5D', log_uri)
+                else:
+                    self.assertEqual(body, paramstring)
+                    self.assertIn(self.SECRET_PW, body)
+
+                self._assert_no_secrets(log_msg)
+                self.assertIn('%5BREDACTED%5D', log_msg)
+                mock_debug.assert_called_once()
+                debug_msg = mock_debug.call_args.args[0]
+                self._assert_no_secrets(debug_msg)
+                self.assertIn('%5BREDACTED%5D', debug_msg)
+
+    def test_get_request_params_multipart_omits_body(self) -> None:
+        """Test multipart body is omitted from debug log but sent intact."""
+        req = self._make_request()
+        req.mime = {'file': (b'dummy-mime-payload', None, {})}
+        paramstring = req._http_param_string()
+        with patch('pywikibot.debug') as mock_debug:
+            (use_get, _uri, body, headers, _log_uri,
+             log_msg) = req._get_request_params(True, paramstring)
+
+        self.assertFalse(use_get)
+        self.assertIsInstance(body, bytes)
+        self.assertIn(b'dummy-mime-payload', body)
+        self.assertIn(self.SECRET_PW.encode(), body)
+        self.assertIn('multipart/form-data', headers['Content-Type'])
+        self.assertIn('<multipart body omitted>', log_msg)
+        self._assert_no_secrets(log_msg)
+        self.assertNotIn('dummy-mime-payload', log_msg)
+        mock_debug.assert_called_once()
+        debug_msg = mock_debug.call_args.args[0]
+        self.assertIn('<multipart body omitted>', debug_msg)
+        self._assert_no_secrets(debug_msg)
+        self.assertNotIn('dummy-mime-payload', debug_msg)
+
+    def test_redact_headers(self) -> None:
+        """Test sensitive request and response headers are redacted."""
+        headers = {
+            'Content-Type': 'application/json',
+            'Authorization': self.SECRET_AUTH,
+            'cookie': self.SECRET_COOKIE,
+            'Proxy-Authorization': self.SECRET_PROXY,
+            'Set-Cookie': self.SECRET_COOKIE,
+            'X-Api-Key': self.SECRET_APIKEY,
+        }
+        redacted = api._requests.Request._redact_data(
+            headers, api._requests.SENSITIVE_HEADERS)
+        self.assertEqual(redacted['Content-Type'], 'application/json')
+        for key in (
+            'Authorization',
+            'cookie',
+            'Proxy-Authorization',
+            'Set-Cookie',
+            'X-Api-Key',
+        ):
+            self.assertEqual(redacted[key], api._requests.REDACTED)
+
+        req = self._make_request()
+        paramstring = req._http_param_string()
+        with (
+            patch.object(
+                api._requests.Request,
+                '_build_mime_request',
+                return_value=(headers, b'body'),
+            ),
+            patch('pywikibot.debug') as mock_debug,
+        ):
+            req.mime = {'file': (b'body', None, {})}
+            _use_get, _uri, _body, out_headers, _log_uri, _log_msg = (
+                req._get_request_params(False, paramstring)
+            )
+
+        self.assertEqual(out_headers['Authorization'], self.SECRET_AUTH)
+        debug_msg = mock_debug.call_args.args[0]
+        self.assertIn('application/json', debug_msg)
+        for secret in (
+            self.SECRET_AUTH,
+            self.SECRET_COOKIE,
+            self.SECRET_PROXY,
+            self.SECRET_APIKEY,
+        ):
+            self.assertNotIn(secret, debug_msg)
+
+    def test_http_request_exception_redacts_log_msg(self) -> None:
+        """Test _http_request logs redacted log_msg on unexpected errors."""
+        req = self._make_request()
+        paramstring = req._http_param_string()
+        use_get, uri, body, headers, log_uri, log_msg = (
+            req._get_request_params(True, paramstring)
+        )
+
+        for test_running in (True, False):
+            with self.subTest(test_running=test_running):
+                log_target = (
+                    'tests.unittest_print' if test_running else 'pywikibot.log'
+                )
+                err_target = (
+                    'tests.unittest_print'
+                    if test_running else 'pywikibot.error'
+                )
+                with (
+                    patch.object(api._requests, 'TEST_RUNNING', test_running),
+                    patch.object(
+                        api._requests.http,
+                        'request',
+                        side_effect=RuntimeError('boom'),
+                    ),
+                    patch.object(req, 'wait') as mock_wait,
+                    patch(err_target),
+                    patch(log_target) as mock_log,
+                ):
+                    response, _ = req._http_request(
+                        use_get, uri, body, headers, log_uri, log_msg)
+
+                self.assertIsNone(response)
+                mock_wait.assert_called_once_with(
+                    site=req.site, uri=log_uri)
+                logged = '\n'.join(
+                    str(call.args[0])
+                    for call in mock_log.call_args_list
+                    if call.args
+                )
+                self._assert_no_secrets(logged)
+                self.assertIn('%5BREDACTED%5D', logged)
+
+    def test_encoded_items_encoding_error_redacts_secret(self) -> None:
+        """Test _encoded_items redacts sensitive values on encoding error."""
+        req = self._make_request()
+        req._params['lgpassword'] = [self.SECRET_PW + '\u20ac']
+        with (
+            patch.object(req.site, 'encoding', return_value='ascii'),
+            patch('pywikibot.error') as mock_error,
+        ):
+            req._encoded_items()
+
+        mock_error.assert_called_once()
+        err_text = ' '.join(str(arg) for arg in mock_error.call_args.args)
+        self.assertNotIn(self.SECRET_PW, err_text)
+        self.assertIn(api._requests.REDACTED, err_text)
+
+    def test_internal_api_error_redacts_params(self) -> None:
+        """Test _internal_api_error redacts self._params in log output."""
+        req = self._make_request()
+        error = {
+            'code': 'internal_api_error_DBConnectionError',
+            'info': 'db error',
+        }
+        with (
+            patch.object(req, 'wait'),
+            patch('pywikibot.error'),
+            patch('pywikibot.log') as mock_log,
+        ):
+            retried = req._internal_api_error(
+                'internal_api_error_DBConnectionError', error, {})
+
+        self.assertTrue(retried)
+        logged = ' '.join(
+            str(arg)
+            for call in mock_log.call_args_list
+            for arg in call.args
+        )
+        self._assert_no_secrets(logged)
+        self.assertIn(api._requests.REDACTED, logged)
+
+    def test_submit_api_error_redacts_params_and_headers(self) -> None:
+        """Test submit APIError logging redacts params and headers."""
+        req = self._make_request()
+        mock_resp = MagicMock()
+        mock_resp.headers = {
+            'Content-Type': 'application/json',
+            'Set-Cookie': self.SECRET_COOKIE,
+            'Authorization': self.SECRET_AUTH,
+            'Cookie': self.SECRET_COOKIE,
+            'Proxy-Authorization': self.SECRET_PROXY,
+            'X-Api-Key': self.SECRET_APIKEY,
+        }
+        with (
+            patch.object(
+                req, '_http_request', return_value=(mock_resp, False)),
+            patch.object(
+                req,
+                '_json_loads',
+                return_value={'error': {'code': 'badlogin', 'info': 'wrong'}},
+            ),
+            patch.object(req, '_simulate', return_value=False),
+            patch.object(req, '_logged_in', return_value=True),
+            patch.object(req, '_bad_token', return_value=False),
+            patch('pywikibot.warning'),
+            patch('pywikibot.log') as mock_log,
+            patch('tests.unittest_print') as mock_print,
+            self.assertRaises(APIError),
+        ):
+            api._requests.Request.submit(req)
+
+        logged = ' '.join(
+            str(arg)
+            for call in mock_log.call_args_list
+            for arg in call.args
+        )
+        printed = ' '.join(
+            str(arg)
+            for call in mock_print.call_args_list
+            for arg in call.args
+        )
+        combined = f'{logged}\n{printed}'
+        self.assertIn('application/json', logged)
+        self.assertIn(api._requests.REDACTED, logged)
+        for secret in (
+            self.SECRET_COOKIE,
+            self.SECRET_AUTH,
+            self.SECRET_PROXY,
+            self.SECRET_APIKEY,
+        ):
+            self.assertNotIn(secret, logged)
+        self._assert_no_secrets(combined)
 
 
 if __name__ == '__main__':

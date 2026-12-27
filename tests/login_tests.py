@@ -252,6 +252,28 @@ class TestPasswordFile(DefaultSiteTestCase):
         with self.subTest(test='Test value was modified'):
             self.assertFalse(exploit_value)  # noqa: F821
 
+    def test_invalid_tuple_length_warning(self) -> None:
+        """Test invalid-length tuple warning does not leak password."""
+        dummy_secret = 'dummy-pw-file-secret'
+        with (
+            mock.patch('pywikibot.login.warn') as warn_mock,
+            mock.patch('pywikibot.login.normalize_username',
+                       return_value='testuser'),
+        ):
+            self._test_pwfile(
+                f"('code', 'family', 'user', '{dummy_secret}', 'extra')\n",
+                None,
+            )
+        warn_mock.assert_called()
+        for call_args in warn_mock.call_args_list:
+            msg = call_args[0][0]
+            self.assertNotIn(dummy_secret, msg)
+            self.assertNotIn('extra', msg)
+            self.assertIn(
+                'The length of tuple in line 1 should be 2 to 4, 5 given',
+                msg,
+            )
+
 
 if __name__ == '__main__':
     unittest.main()
