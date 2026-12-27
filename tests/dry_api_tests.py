@@ -353,9 +353,11 @@ class DryCaptchaTests(DefaultSiteTestCase):
         """Keep unrelated Wikibase save failures as APIError."""
         result = {'error': {'code': 'failed-save',
                             'info': 'The save has failed.'}}
-        with self.assertRaises(APIError) as context:
+        with self.assertRaisesRegex(
+            APIError,
+            r'^failed-save: The save has failed\.',
+        ):
             self.submit('wbeditentity', result)
-        self.assertEqual(context.exception.code, 'failed-save')
         self.http_request.assert_called_once()
 
 
