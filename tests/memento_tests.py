@@ -99,6 +99,7 @@ class TestMementoDefault(MementoTestCase):
             self._get_archive_url('invalid')
 
 
+@require_modules('memento_client')
 class TestMementoOffline(TestCase):
 
     """Offline tests for get_closest_memento_url."""
