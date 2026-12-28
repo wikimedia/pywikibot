@@ -198,7 +198,7 @@ def main(*args: str) -> None:
     index_page = pywikibot.Page(site, index, ns=site.proofread_index_ns)
 
     if not index_page.exists():
-        raise NoPageError(index)
+        raise NoPageError(index_page)
 
     pywikibot.info(f'uploading text from {djvu.file} to {index_page}')
 
