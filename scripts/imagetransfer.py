@@ -300,7 +300,7 @@ class ImageTransferBot(SingleSiteBot, ExistingPageBot):
                 # to upload anyway, using another name.
                 try:
                     # Maybe the image is on the target site already
-                    targetTitle = 'File:' + image.title().split(':', 1)[1]
+                    targetTitle = 'File:' + image.title(with_ns=False)
                     targetImage = pywikibot.Page(self.opt.target, targetTitle)
                     target_text = targetImage.get()
                     pywikibot.info(f'Image with this name is already on '
