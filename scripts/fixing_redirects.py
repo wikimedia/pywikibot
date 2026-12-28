@@ -125,9 +125,7 @@ class FixingRedirectBot(SingleSiteBot, ExistingPageBot, AutomaticTWSummaryBot):
             if trailing_chars:
                 link_text += trailing_chars
 
-            # remove preleading ":"
-            if link_text[0] == ':':
-                link_text = link_text.removeprefix(':')
+            link_text = link_text.removeprefix(':')
             if not link_text:
                 continue
 
@@ -136,9 +134,7 @@ class FixingRedirectBot(SingleSiteBot, ExistingPageBot, AutomaticTWSummaryBot):
             else:
                 new_page_title = first_lower(target_page.title())
 
-            # remove preleading ":"
-            if new_page_title[0] == ':':
-                new_page_title = new_page_title.removeprefix(':')
+            new_page_title = new_page_title.removeprefix(':')
 
             if new_page_title == link_text and not section \
                or self.opt.overwrite:
