@@ -366,6 +366,22 @@ def get_authentication(uri: str) -> config.AuthCredentials | None:
     return None
 
 
+def _prepare_authentication(
+    auth: config.AuthCredentials | requests.auth.AuthBase | None,
+) -> tuple[str, str] | requests.auth.AuthBase | None:
+    """Convert OAuth 1.0a credentials to a Requests authentication handler."""
+    if not isinstance(auth, tuple) or len(auth) != 4:
+        return auth
+
+    if isinstance(requests_oauthlib, ImportError):
+        raise ModuleNotFoundError(f"""{requests_oauthlib}. Install it with
+
+    pip install requests_oauthlib
+""")
+
+    return requests_oauthlib.OAuth1(*auth)
+
+
 def error_handling_callback(response: requests.Response | Exception) -> None:
     """Raise exceptions and log alerts.
 
@@ -523,14 +539,7 @@ def fetch(uri: str,
         auth = kwargs.pop('auth')
     else:
         auth = get_authentication(uri)
-    if isinstance(auth, tuple) and len(auth) == 4:
-        if isinstance(requests_oauthlib, ImportError):
-            raise ModuleNotFoundError(f"""{requests_oauthlib}. Install it with
-
-    pip install requests_oauthlib
-""")
-
-        auth = requests_oauthlib.OAuth1(*auth)
+    auth = _prepare_authentication(auth)
 
     if 'timeout' in kwargs:
         timeout = kwargs.pop('timeout')
