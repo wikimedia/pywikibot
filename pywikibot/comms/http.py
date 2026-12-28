@@ -336,7 +336,7 @@ def request(site: pywikibot.site.BaseSite,
     return r
 
 
-def get_authentication(uri: str) -> tuple[str, str] | None:
+def get_authentication(uri: str) -> config.AuthCredentials | None:
     """Retrieve authentication token.
 
     :param uri: The URI to access

@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     _DabComDict = collections.defaultdict[str, dict[str, str]]
 
 _ValueType = TypeVar('_ValueType')
+AuthCredentials = tuple[str, str] | tuple[str, str, str, str]
 
 
 OSWIN32 = sys.platform == 'win32'
@@ -211,7 +212,7 @@ solve_captcha = True
 #                                    'access_key', 'access_secret')
 #
 # Note: the target wiki site must install OAuth extension
-authenticate: dict[str, tuple[str, ...]] = {}
+authenticate: dict[str, AuthCredentials] = {}
 
 # By default you are asked for a password on the terminal.
 # A password file may be used, e.g. password_file = '.passwd'
