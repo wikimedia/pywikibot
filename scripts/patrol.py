@@ -142,7 +142,7 @@ class PatrolBot(BaseBot):
         try:
             if self.whitelist_ts:
                 # check for a more recent version
-                h = whitelist_page.revisions()
+                h = whitelist_page.revisions(total=1)
                 last_edit_ts = next(h).timestamp
                 if last_edit_ts == self.whitelist_ts:
                     # As there hasn't been any change to the whitelist
