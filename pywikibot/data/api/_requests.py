@@ -22,6 +22,7 @@ from contextlib import suppress
 from email.mime.nonmultipart import MIMENonMultipart
 from functools import cache
 from pathlib import Path
+from textwrap import fill
 from typing import Any, NoReturn
 from urllib.parse import unquote, urlencode
 from warnings import warn
@@ -1190,11 +1191,14 @@ The text message is:
 
         captcha = data.get('captcha')
         if isinstance(captcha, dict) and captcha.get('type') == 'hcaptcha':
-            raise CaptchaError(
+            msg = fill(
                 f'hCaptcha is required for this edit on {self.site}. '
                 'Pywikibot cannot complete hCaptcha. Complete the edit in '
                 "the wiki's web interface. For automated editing, check "
-                "the account's skipcaptcha right on this wiki.")
+                f'whether {self.site.user()} has the skipcaptcha right on '
+                'this wiki.'
+            )
+            raise CaptchaError(msg)
 
     def submit(self) -> dict:
         """Submit a query and parse the response.

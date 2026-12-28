@@ -334,8 +334,8 @@ class DryCaptchaTests(DefaultSiteTestCase):
             ):
                 self.http_request.reset_mock()
                 msg = (
-                    f'hCaptcha is required for this edit on {self.site}.*'
-                    r"wiki's web interface.*skipcaptcha"
+                    f'(?s)hCaptcha is required for this edit on {self.site}.*'
+                    r'check whether .* has the skipcaptcha right'
                 )
                 with self.assertRaisesRegex(CaptchaError, msg):
                     self.submit(action, result)
