@@ -31,6 +31,15 @@ class TestFixingRedirects(TestCase):
         new_text = bot.replace_links(text, linked, target)
         self.assertEqual(text, new_text)
 
+    def test_colon_label(self) -> None:
+        """Skip a colon-only label and continue replacing links."""
+        bot = FixingRedirectBot()
+        linked = pywikibot.Page(self.site, 'Example')
+        target = pywikibot.Page(self.site, 'Destination')
+        text = '[[Example|:]] [[Example]]'
+        self.assertEqual(bot.replace_links(text, linked, target),
+                         '[[Example|:]] [[Destination|Example]]')
+
 
 if __name__ == '__main__':
     unittest.main()

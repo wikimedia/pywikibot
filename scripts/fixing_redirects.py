@@ -128,6 +128,9 @@ class FixingRedirectBot(SingleSiteBot, ExistingPageBot, AutomaticTWSummaryBot):
             # remove preleading ":"
             if link_text[0] == ':':
                 link_text = link_text.removeprefix(':')
+            if not link_text:
+                continue
+
             if link_text[0].isupper() or link_text[0].isdigit():
                 new_page_title = target_page.title()
             else:
