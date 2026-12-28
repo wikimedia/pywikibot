@@ -23,7 +23,7 @@ import pywikibot
 from pywikibot import config
 from pywikibot.comms import http
 from pywikibot.exceptions import FatalServerError, Server504Error
-from pywikibot.tools import PYTHON_VERSION, suppress_warnings
+from pywikibot.tools import PYTHON_VERSION
 from tests import join_images_path
 from tests.aspects import (
     DeprecationTestCase,
@@ -81,12 +81,20 @@ class TestGetAuthenticationConfig(TestCase):
             'https://wmcloud.org': None,
             'https://www.wikiquote.org/': None,
         }
-        with suppress_warnings(
-            r"config.authenticate\['\*.wmcloud.org'] has invalid value.",
-            UserWarning,
-        ):
+        with self.assertWarnsRegex(UserWarning, '2 or 4 items, not 3'):
             for url, auth in pairs.items():
                 self.assertEqual(http.get_authentication(url), auth)
+
+    def test_invalid_authentication_fallback(self) -> None:
+        """Invalid credentials warn and fall back to a valid wildcard."""
+        host = 'wiki.beta.wmcloud.org'
+        for value in ('abcd', ('user', None), None):
+            with self.subTest(value=value), patch.dict(config.authenticate,
+                                                       {host: value}):
+                with self.assertWarns(UserWarning) as warning:
+                    auth = http.get_authentication(f'https://{host}')
+                self.assertEqual(auth, ('5', '6'))
+                self.assertNotIn(str(value), str(warning.warning))
 
     @patch.object(http.session, 'request')
     def test_disable_url_authentication(self, request) -> None:

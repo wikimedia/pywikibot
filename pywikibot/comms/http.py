@@ -348,12 +348,19 @@ def get_authentication(uri: str) -> config.AuthCredentials | None:
                                      for i in range(len(netloc_parts))]
     for path in netlocs:
         if path in config.authenticate:
-            length = len(config.authenticate[path])
-            if length in (2, 4):
-                return config.authenticate[path]
+            credentials = config.authenticate[path]
+            if not isinstance(credentials, tuple):
+                reason = 'It should be a tuple of 2 or 4 strings.'
+            elif len(credentials) not in (2, 4):
+                reason = ('It should contain 2 or 4 items, '
+                          f'not {len(credentials)}.')
+            elif not all(isinstance(item, str) for item in credentials):
+                reason = 'All items should be strings.'
+            else:
+                return credentials
 
             warn(f'config.authenticate[{path!r}] has invalid value.\n'
-                 f'It should contain 2 or 4 items, not {length}.\n'
+                 f'{reason}\n'
                  f'See {pywikibot.__url__}/OAuth for more info.', stacklevel=2)
 
     return None
