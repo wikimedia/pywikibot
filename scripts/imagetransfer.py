@@ -302,11 +302,11 @@ class ImageTransferBot(SingleSiteBot, ExistingPageBot):
                     # Maybe the image is on the target site already
                     targetTitle = 'File:' + image.title().split(':', 1)[1]
                     targetImage = pywikibot.Page(self.opt.target, targetTitle)
-                    targetImage.get()
+                    target_text = targetImage.get()
                     pywikibot.info(f'Image with this name is already on '
                                    f'{self.opt.target}.')
                     pywikibot.info('-' * 60)
-                    pywikibot.info(targetImage.get())
+                    pywikibot.info(target_text)
                     sys.exit()
                 except NoPageError:
                     # That's the normal case
