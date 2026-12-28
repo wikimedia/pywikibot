@@ -51,6 +51,7 @@ For example:
 from __future__ import annotations
 
 import datetime
+import math
 import sys
 import time
 
@@ -321,9 +322,20 @@ def main(*args: str) -> None:
 
         opt = opt.removeprefix('-')
         if opt == 'hours':
-            opts[opt] = float(value)
+            try:
+                hours = float(value)
+                if not math.isfinite(hours):
+                    raise ValueError
+            except ValueError:
+                sys.exit(f'Invalid value for -hours: {value!r}. '
+                         'Expected a finite number.')
+            opts[opt] = hours
         elif opt == 'delay':
-            opts[opt] = int(value)
+            try:
+                opts[opt] = int(value)
+            except ValueError:
+                sys.exit(f'Invalid value for -delay: {value!r}. '
+                         'Expected an integer.')
         elif opt == 'text':
             opts[opt] = value or pywikibot.input(
                 'What text do you want to substitute?')
