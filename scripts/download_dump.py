@@ -22,10 +22,10 @@ This script supports the following command line parameters:
 """
 from __future__ import annotations
 
-import binascii
 import os.path
+import secrets
 from http import HTTPStatus
-from os import remove, replace, symlink, urandom
+from os import remove, replace, symlink
 
 import pywikibot
 from pywikibot.bot import Bot, ConfigParserBot
@@ -84,8 +84,7 @@ class DownloadDumpBot(Bot, ConfigParserBot):
 
         download_filename = '{wikiname}-{dumpdate}-{filename}'.format_map(
             self.opt)
-        temp_filename = download_filename + '-' \
-            + binascii.b2a_hex(urandom(8)).decode('ascii') + '.part'
+        temp_filename = f'{download_filename}-{secrets.token_hex(8)}.part'
 
         file_final_storepath = os.path.join(
             self.opt.storepath, download_filename)
