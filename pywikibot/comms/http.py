@@ -41,6 +41,7 @@ import traceback
 from contextlib import suppress
 from http import HTTPStatus, cookiejar
 from string import Formatter
+from typing import TypeGuard, cast
 from urllib.parse import quote, urlparse
 from warnings import warn
 
@@ -366,12 +367,20 @@ def get_authentication(uri: str) -> config.AuthCredentials | None:
     return None
 
 
+def _is_oauth1_tuple(
+    auth: config.AuthCredentials | requests.auth.AuthBase | None,
+) -> TypeGuard[tuple[str, str, str, str]]:
+    """Return whether auth has the OAuth 1.0a credential tuple format."""
+    return isinstance(auth, tuple) and len(auth) == 4
+
+
 def _prepare_authentication(
     auth: config.AuthCredentials | requests.auth.AuthBase | None,
 ) -> tuple[str, str] | requests.auth.AuthBase | None:
     """Convert OAuth 1.0a credentials to a Requests authentication handler."""
-    if not isinstance(auth, tuple) or len(auth) != 4:
-        return auth
+    if not _is_oauth1_tuple(auth):
+        # TypeGuard only narrows the positive branch.
+        return cast('tuple[str, str] | requests.auth.AuthBase | None', auth)
 
     if isinstance(requests_oauthlib, ImportError):
         raise ModuleNotFoundError(f"""{requests_oauthlib}. Install it with

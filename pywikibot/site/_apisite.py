@@ -344,7 +344,7 @@ class APISite(
         if getattr(self, '_oauth_disabled', False):
             return False
         auth_token = http.get_authentication(self.base_url(''))
-        return auth_token is not None and len(auth_token) == 4
+        return http._is_oauth1_tuple(auth_token)
 
     def _is_global_user_override(self) -> bool:
         """Return whether this site uses the global ``-user`` option."""
