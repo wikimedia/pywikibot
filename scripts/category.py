@@ -49,8 +49,10 @@ Use at most one of -append, -prepend and -overwrite.
 -append       Add the list at the bottom of the output page.
 -prepend      Add the list at the top of the output page.
 -overwrite    Replace the contents of the output page with the list.
--header:      Add a section heading above the new list. Use -header:Title
-              for level 2 or -header:3:Title to specify a level from 1 to 6.
+-header:      Add a section heading above the new list. Use
+              ``-header:Title`` for level 2 or -header:3:Title to
+              specify a level from 1 to 6.
+
 -showimages   This displays images rather than linking them in the list.
 -talkpages    This outputs the links to talk pages of the pages to be
               listified in addition to the pages themselves.
