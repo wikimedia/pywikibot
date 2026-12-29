@@ -4,4 +4,4 @@
 
 mylang = 'en'
 family = 'wikipedia'
-usernames['wikipedia']['en'] = 'Test'
+usernames['wikipedia']['en'] = 'TestAccount'

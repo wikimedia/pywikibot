@@ -301,10 +301,7 @@ def check_modules(script: str | None = None) -> bool:
 
 filename, script_args, global_args, environ = handle_args(*sys.argv)
 
-# Search for user config file (user-config.py) before creating one.
-# If successful, user config file already exists in one of the candidate
-# directories. See config.py for details on search order.
-# Use env var to communicate to config.py pwb.py location (bug T74918).
+# Set the wrapper directory
 wrapper_dir = Path(__file__).parent
 os.environ['PYWIKIBOT_DIR_PWB'] = str(wrapper_dir)
 

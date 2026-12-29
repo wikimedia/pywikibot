@@ -499,8 +499,8 @@ class WbTime(WbRepresentation):
         :param timezone: Timezone information in minutes.
         :param calendarmodel: URI identifying the calendar model.
         :param site: The Wikibase site. If not provided, retrieves the
-            data repository from the default site from user-config.py.
-            Only used if calendarmodel is not given.
+            data repository from the default site. Only used if
+            calendarmodel is not given.
         :raises TypeError: Invalid *year* type.
         :raises ValueError: Invalid *precision* or *site* or default
             site has no data repository.
@@ -681,8 +681,8 @@ class WbTime(WbRepresentation):
         :param timezone: Timezone offset in minutes.
         :param calendarmodel: URI identifying the calendar model.
         :param site: The Wikibase site. If not provided, retrieves the
-            data repository from the default site from user-config.py.
-            Only used if calendarmodel is not given.
+            data repository from the default site. Only used if
+            calendarmodel is not given.
         :raises ValueError: If the string does not match the expected
             format.
         """
@@ -728,8 +728,8 @@ class WbTime(WbRepresentation):
         :param timezone: Timezone information in minutes.
         :param calendarmodel: URI identifying the calendar model.
         :param site: The Wikibase site. If not provided, retrieves the
-            data repository from the default site from user-config.py.
-            Only used if calendarmodel is not given.
+            data repository from the default site. Only used if
+            calendarmodel is not given.
         :param copy_timezone: Whether to copy the timezone from the
             timestamp if it has timezone information. Defaults to False
             to maintain backwards compatibility. If a timezone is given,
@@ -947,7 +947,7 @@ class WbTime(WbRepresentation):
 
         :param data: Wikibase JSON
         :param site: The Wikibase site. If not provided, retrieves the
-            data repository from the default site from user-config.py.
+            data repository from the default site.
         """
         return cls.fromTimestr(
             data['time'],

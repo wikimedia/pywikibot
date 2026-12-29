@@ -28,17 +28,19 @@ restrictions.
 
 You do not need to "install" this package to be able to make use of
 it. You can actually just run it from the directory where you unpacked
-it or where you have your copy of the git sources.
+it or where you have your copy of the git sources, the directory mode.
 
 
-The first time you run a script, the package creates a file named user-config.py
-in your current directory. It asks for the family and language code you are
-working on and at least for the bot's user name; this will be used to identify
-you when the robot is making changes, in case you are not logged in. You may
-choose to create a small or extended version of the config file with further
-information. Other variables that can be set in the configuration file, please
-check config.py for ideas.
+Pywikibot can be used without a user configuration file but it is recommended to
+have one. The default file name is ``user-config.py``. If no user configuration
+file is found, Pywikibot uses default settings. You can create the configuration
+file using the :mod:`generate_user_files<pywikibot.scripts.generate_user_files>`
+script. It allows you to specify the family and language code of the site you are
+working on, your bot's username, and other configuration settings. You can choose
+to create a minimal or extended configuration file. For additional configuration
+options, see the :mod:`config` module.
 
 
-After that, you are advised to create a username + password for the bot, and
-run login.py. Anonymous editing is not possible.
+To make authenticated changes, create an account and configure its username and
+authentication credentials. You can then use the :mod:`login<pywikibot.scripts.login>`
+script to log in. Anonymous editing is not possible.
