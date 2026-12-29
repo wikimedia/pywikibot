@@ -108,7 +108,7 @@ class PatrolBot(BaseBot):
             )
         self.whitelist = None
         self.whitelist_ts = 0
-        self.whitelist_load_ts = 0
+        self.whitelist_load_ts = None
 
         self.highest_rcid = 0  # used to track loops
         self.last_rcid = 0
@@ -128,8 +128,9 @@ class PatrolBot(BaseBot):
     def setup(self) -> None:
         """Load most recent watchlist_page for further processing."""
         # Check for a more recent version after versionchecktime in sec.
-        if (self.whitelist_load_ts and (time.time() - self.whitelist_load_ts
-                                        < self.opt.versionchecktime)):
+        if (self.whitelist_load_ts is not None
+                and time.monotonic() - self.whitelist_load_ts
+                < self.opt.versionchecktime):
             verbose_output('Whitelist not stale yet')
             return
 
@@ -147,7 +148,7 @@ class PatrolBot(BaseBot):
                 if last_edit_ts == self.whitelist_ts:
                     # As there hasn't been any change to the whitelist
                     # it has been effectively reloaded 'now'
-                    self.whitelist_load_ts = time.time()
+                    self.whitelist_load_ts = time.monotonic()
                     verbose_output('Whitelist not modified')
                     return
 
@@ -160,7 +161,7 @@ class PatrolBot(BaseBot):
             self.whitelist = self.parse_page_tuples(wikitext, self.user)
             # Record timestamp
             self.whitelist_ts = whitelist_page.latest_revision.timestamp
-            self.whitelist_load_ts = time.time()
+            self.whitelist_load_ts = time.monotonic()
         except Exception as e:
             # cascade if there isn't a whitelist to fallback on
             if not self.whitelist:
