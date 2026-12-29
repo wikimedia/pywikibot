@@ -108,12 +108,18 @@ class LoginManager:
                 user = code_to_usr.get(site.code) or code_to_usr['*']
             except KeyError:
                 raise NoUsernameError(
-                    f'ERROR: username for {site.family.name}:{site.code} is'
-                    ' undefined.\nIf you have a username for that site,'
-                    ' please add a line to user config file (user-config.py)'
-                    ' as follows:\n'
-                    f"usernames['{site.family.name}']['{site.code}'] ="
-                    " 'myUsername'"
+                    f"""\
+Username for {site.family.name}:{site.code} is undefined.
+
+To configure a username, use one of the following methods:
+
+* Global option:         -user:<username>
+* Environment variable:  PYWIKIBOT_USERNAME=<username>
+* User config file:      Add the following line:
+  usernames['{site.family.name}']['{site.code}'] = '<username>'
+
+You can also create a user config file using generate_user_files script.
+"""
                 )
 
         self.password = password

@@ -79,7 +79,7 @@ class TestOfflineLoginManager(DefaultSiteTestCase):
 
         del FakeConfig.usernames['*']
         FakeConfig.usernames['*']['en'] = FakeUsername
-        error_undefined_username = 'ERROR: username for.*is undefined.\nIf'
+        error_undefined_username = r'Username for .* is undefined\.'
         with self.assertRaisesRegex(
                 NoUsernameError,
                 error_undefined_username):
