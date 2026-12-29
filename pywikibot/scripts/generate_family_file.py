@@ -46,6 +46,8 @@ from pathlib import Path
 from textwrap import fill
 from urllib.parse import urlparse, urlunparse
 
+from pywikibot import config, site_detect
+
 
 # see pywikibot.family.py
 # Legal characters for Family name and Family langs keys
@@ -77,17 +79,8 @@ class FamilyFileGenerator:
             `Y` or `y` to disable certificate validation `N` or `n` to
             keep it enabled.
         """
-        from pywikibot.scripts import _import_with_no_user_config
-
-        # from pywikibot.site_detect import MWSite and
-        # from pywikibot.config import base_dir
-        # when required but disable user-config checks
-        # so the family can be created first,
-        # and then used when generating the user-config
-        self.Wiki = _import_with_no_user_config(
-            'pywikibot.site_detect').site_detect.MWSite
-        self.base_dir = _import_with_no_user_config(
-            'pywikibot.config').config.base_dir
+        self.Wiki = site_detect.MWSite
+        self.base_dir = config.base_dir
 
         self.base_url = url
         self.name = name

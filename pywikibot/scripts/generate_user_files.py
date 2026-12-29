@@ -26,7 +26,7 @@ from pathlib import Path
 from textwrap import fill
 from typing import TYPE_CHECKING, NamedTuple
 
-from pywikibot.scripts import _import_with_no_user_config
+import pywikibot
 
 
 if TYPE_CHECKING:
@@ -47,8 +47,6 @@ SCRIPT_SECTIONS = {
     'REPLICATION BOT SETTINGS',
 }
 
-# Disable user-config usage as we are creating it here
-pywikibot = _import_with_no_user_config('pywikibot')
 config, __url__ = pywikibot.config, pywikibot.__url__
 base_dir = pywikibot.config.base_dir
 
@@ -347,7 +345,7 @@ class _UserItem(NamedTuple):
 def create_user_config(
     main_family: str,
     main_code: str,
-    main_username: str,
+    main_username: str | None,
     force: bool = False
 ) -> None:
     """Create a user-config.py in base_dir.
@@ -507,7 +505,8 @@ def main(*args: str) -> None:
     # the script can detect that the command line arguments -family & -code
     # or -site were used and handle_args has updated these config values,
     # and 'force' mode can be activated below.
-    config.family, config.mylang = 'wikipedia', None
+    config.family = 'wikipedia'
+    config.mylang = None  # type: ignore[assignment]
 
     local_args = pywikibot.handle_args(args)
     if local_args:
