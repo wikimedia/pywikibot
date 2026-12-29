@@ -3,6 +3,14 @@ Release 12
 
 **Improvements**
 
+* Omit form-encoded Content-Type on API GET in :meth:`data.api.Request._get_request_params`.
+  (:phab:`T450264`)
+* Validate :mod:`config.authenticate<config>` entries before use.
+  Extract OAuth1 authentication preparation from :func:`comms.http.fetch`.
+  Centralize OAuth1 credential detection in :mod:`comms.http`. (:phab:`T323849`)
+* Show the username with hCaptcha message in :class:`data.api.Request`.
+  (:phab:`T450241`)
+* Redact sensitive data from API request logging. (:phab:`T446599`)
 * Various performance, stability, and code quality improvements.
 * Use lazy formatting in :mod:`logging` calls. (:phab:`T438257`)
 * Add :meth:`pywikibot.User.autoconfirmed_timestamp` and
@@ -29,6 +37,8 @@ Release 12
 
 **Bugfixes**
 
+* Match section fragments of :class:`textlib.SectionList` without bidirectional marks.
+  (:phab:`T411307`)
 * Handle None response in :meth:`data.sparql.SparqlQuery.ask`. (:phab:`T449195`)
 * Support iterators in :meth:`tools.formatter.SequenceOutputter.out` (:phab:`T449667`)
 * Raise KeyError in :meth:`NamespacesDict.resolve()
@@ -108,6 +118,17 @@ Release 12
 
 **Other breaking changes**
 
+* Allow using Pywikibot without user-config.py by default.
+  Invoking scripts via the pwb wrapper no longer fails or forces
+  :mod:`pywikibot.scripts.generate_user_files` when user-config.py is absent.
+  Explicitly setting ``PYWIKIBOT_NO_USER_CONFIG=0`` keeps the old behaviour and
+  still raises RuntimeError, ``PYWIKIBOT_NO_USER_CONFIG=1`` still emits warnings,
+  and a missing user config file set by *-config:* :ref:`global option<global options>`
+  still fails when ``PYWIKIBOT_NO_USER_CONFIG`` is unset. The default site
+  is `wikipedia:de`. The default usernames can be set by the environ variables
+  ``PYWIKIBOT_USERNAME`` or ``PWB_USERNAME``. The :ref:`global options` *-site*,
+  *-family*, *-code* and *-user* can be used to set or overwite these settings.
+  See also the :mod:`config` module for further information. (:phab:`T439903`)
 * Mandatory package requirements were updated (``packaging``, ``requests``)
 * Optional package requirements were updated (``beautifulsoup4``, ``Pillow``, ``PyMySQL``,
   ``requests-sse``, ``wikitextparser``)

@@ -18,12 +18,21 @@ category
 
 * Support *-prepend* and *-header* options in listify. (:phab:`T205200`)
 
+clean_sandbox
+^^^^^^^^^^^^^
+
+* Validate *-hours* and *-delay* options.
 
 coordinate_import
 ^^^^^^^^^^^^^^^^^
 
 * Save coordinates using :meth:`CoordImportRobot.user_add_claim
   <coordinate_import.CoordImportRobot.user_add_claim>`
+
+fixing_redirects
+^^^^^^^^^^^^^^^^
+
+* Skip colon-only link labels to avoid an IndexError
 
 next_version
 ^^^^^^^^^^^^

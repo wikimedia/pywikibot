@@ -181,7 +181,7 @@ class Request(MutableMapping, WaitingMixin):
     .. version-changed:: 9.0
        *keys* and *items* methods return a view object instead a list
 
-    .. version-changed:: next
+    .. version-changed:: 12.0
        Redact sensitive request parameters and HTTP headers from debug
        and error logs.
     """
@@ -569,7 +569,7 @@ class Request(MutableMapping, WaitingMixin):
         Sensitive keys are matched case-insensitively. A key matches
         if it equals, starts with or ends with a sensitive key.
 
-        .. version-added:: next
+        .. version-added:: 12.0
 
         :param data: Data to redact.
         :param sensitive_keys: Names of sensitive keys
@@ -750,7 +750,7 @@ class Request(MutableMapping, WaitingMixin):
         """Get request parameters.
 
         .. version-added:: 4.1.1
-        .. version-changed:: next
+        .. version-changed:: 12.0
            Return an additional redacted logging information.
 
         :param use_get: If True, use GET; otherwise use POST.
@@ -828,7 +828,7 @@ class Request(MutableMapping, WaitingMixin):
            The scheme swapping introduced in version 8.2 was removed.
            Any :class:`Family<family.Family>` file must provide a
            correct :meth:`protocol()<family.Family.protocol>` method.
-        .. version-changed:: next
+        .. version-changed:: 12.0
            Added *log_uri* and *log_msg* parameters for redacted logging,
            replacing the *paramstring* parameter.
 
