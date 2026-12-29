@@ -57,6 +57,8 @@ if TEST_RUNNING:
 
     # lazy load unittest_print to prevent circular imports
 
+FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded'
+
 # HTTP headers containing sensitive authentication information.
 SENSITIVE_HEADERS = (
     'authorization',
@@ -690,10 +692,20 @@ class Request(MutableMapping, WaitingMixin):
     def _use_get(self):
         """Verify whether 'get' is to be used."""
         if (not config.enable_GET_without_SSL
-                and self.site.protocol() != 'https'
-                or self.site.is_oauth_token_available()):  # T108182 workaround
-            use_get = False
-        elif self.use_get is None:
+                and self.site.protocol() != 'https'):
+            return False
+
+        if self.site.is_oauth_token_available():
+            # requests-oauthlib treats a form header as a body (T108182).
+            headers = requests.structures.CaseInsensitiveDict(
+                http.session.headers)
+            headers.update(config.extra_headers)
+            content_type = requests.utils.to_native_string(
+                headers.get('Content-Type') or '', 'latin-1')
+            if FORM_CONTENT_TYPE in content_type.lower():
+                return False
+
+        if self.use_get is None:
             if self.action == 'query':
                 # for queries check the query module
                 modules = set()
@@ -782,7 +794,7 @@ class Request(MutableMapping, WaitingMixin):
                 body = None
                 log_body = None
             else:
-                headers = {'Content-Type': 'application/x-www-form-urlencoded'}
+                headers = {'Content-Type': FORM_CONTENT_TYPE}
                 body = paramstring
                 log_body = log_paramstring
                 log_msg = f'{log_uri}, {log_paramstring}'

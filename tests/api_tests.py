@@ -70,6 +70,28 @@ class TestDryApiFunctions(DefaultSiteTestCase):
         for item in req.items():
             self.assertLength(item, 2)
 
+    def test_oauth_get(self) -> None:
+        """OAuth permits GET unless a global header forces form encoding."""
+        params = {'action': 'query', 'meta': 'userinfo'}
+        req = api.Request(site=self.site, parameters=params)
+        auth = {self.site.hostname(): ('consumer', 'secret', 'access', 'key')}
+        headers: dict[str, str] = {}
+        form = 'application/x-www-form-urlencoded'
+        with (
+            patch.object(pywikibot.config, 'authenticate', auth),
+            patch.object(pywikibot.config, 'extra_headers', headers),
+            patch.dict('pywikibot.comms.http.session.headers',
+                       clear=True) as session_headers,
+        ):
+            self.assertTrue(req._use_get())
+            headers['content-type'] = form
+            self.assertFalse(req._use_get())
+            headers.clear()
+            session_headers['Content-Type'] = form
+            self.assertFalse(req._use_get())
+            headers['content-type'] = 'application/json'
+            self.assertTrue(req._use_get())
+
     def test_wait_context(self) -> None:
         """Test passing request context to the timeout exception."""
         uri = 'https://yo.wikipedia.org/w/api.php'
