@@ -79,6 +79,7 @@ __all__ = (
     'as_filename',
     'is_ip_address',
     'is_ip_network',
+    'is_toolforge',
     'is_url',
     'has_module',
     'classproperty',
@@ -140,6 +141,19 @@ def is_ip_network(value: str, *, strict: bool = True) -> bool:
         return True
 
     return False
+
+
+def is_toolforge() -> bool:
+    """Check if the process is running in a Toolforge job or webservice.
+
+    Toolforge sets ``TOOL_TOOLFORGE_API_URL`` in Kubernetes jobs and
+    webservices. This check does not detect bastion shells or general
+    Cloud VPS instances.
+
+    .. version-added:: next
+    .. seealso:: https://wikitech.wikimedia.org/wiki/Help:Toolforge/Envvars
+    """
+    return 'TOOL_TOOLFORGE_API_URL' in os.environ
 
 
 def is_url(value: str) -> bool:

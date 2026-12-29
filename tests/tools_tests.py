@@ -27,6 +27,7 @@ from pywikibot.tools import (
     has_module,
     is_ip_address,
     is_ip_network,
+    is_toolforge,
     is_url,
     suppress_warnings,
 )
@@ -1213,6 +1214,28 @@ class TestIsIpNetworkNotStrict(TestCase):
                          '2001:db8::aaaa::1/128'):
             with self.subTest(ip_network=ip_range):
                 self.assertFalse(is_ip_network(ip_range, strict=False))
+
+
+class TestIsToolforge(TestCase):
+
+    """Unit tests for is_toolforge."""
+
+    net = False
+
+    @mock.patch.dict(os.environ, clear=True)
+    def test_present(self) -> None:
+        """Detect Toolforge even when the API URL is empty."""
+        for value in ('https://example.org', ''):
+            with self.subTest(value=value):
+                os.environ['TOOL_TOOLFORGE_API_URL'] = value
+                self.assertTrue(is_toolforge())
+
+    @mock.patch.dict(os.environ, clear=True)
+    def test_missing(self) -> None:
+        """Ignore unrelated environment variables with the same prefix."""
+        self.assertFalse(is_toolforge())
+        os.environ['TOOL_DATA_DIR'] = '/data'
+        self.assertFalse(is_toolforge())
 
 
 class TestIsUrl(TestCase):
