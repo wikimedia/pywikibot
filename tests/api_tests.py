@@ -1134,16 +1134,17 @@ class TestRequestRedaction(DefaultSiteTestCase):
                      log_msg) = req._get_request_params(use_get, paramstring)
 
                 self.assertEqual(res_get, use_get)
-                self.assertEqual(
-                    headers['Content-Type'],
-                    'application/x-www-form-urlencoded',
-                )
                 if use_get:
+                    self.assertNotIn('Content-Type', headers)
                     self.assertIsNone(body)
                     self.assertIn(self.SECRET_PW, uri)
                     self._assert_no_secrets(log_uri)
                     self.assertIn('%5BREDACTED%5D', log_uri)
                 else:
+                    self.assertEqual(
+                        headers['Content-Type'],
+                        'application/x-www-form-urlencoded',
+                    )
                     self.assertEqual(body, paramstring)
                     self.assertIn(self.SECRET_PW, body)
 

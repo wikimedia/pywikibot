@@ -768,7 +768,6 @@ class Request(MutableMapping, WaitingMixin):
             log_body = '<multipart body omitted>'
             log_msg = f'{log_uri}, {log_body}'
         else:
-            headers = {'Content-Type': 'application/x-www-form-urlencoded'}
             if (not config.maximum_GET_length
                     or config.maximum_GET_length < len(paramstring)):
                 use_get = False
@@ -777,11 +776,13 @@ class Request(MutableMapping, WaitingMixin):
                 self._redact_data(self._encoded_items(), SENSITIVE_PARAMS))
 
             if use_get:
+                headers = {}
                 uri = f'{uri}?{paramstring}'
                 log_msg = log_uri = f'{log_uri}?{log_paramstring}'
                 body = None
                 log_body = None
             else:
+                headers = {'Content-Type': 'application/x-www-form-urlencoded'}
                 body = paramstring
                 log_body = log_paramstring
                 log_msg = f'{log_uri}, {log_paramstring}'
