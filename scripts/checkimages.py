@@ -1723,7 +1723,7 @@ def main(*args: str) -> bool:
 
 
 if __name__ == '__main__':
-    start = time.time()
+    start = time.monotonic()
     ret = False
     try:
         ret = main()
@@ -1731,6 +1731,6 @@ if __name__ == '__main__':
         ret = True
     finally:
         if ret is not False:
-            final = time.time()
+            final = time.monotonic()
             delta = int(final - start)
             pywikibot.info(f'Execution time: {delta} seconds\n')
