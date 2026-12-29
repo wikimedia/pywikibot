@@ -81,7 +81,7 @@ class CategoryGraphBot(SingleSiteBot):
         ap.add_argument('-from', nargs='?', default=argparse.SUPPRESS)
         ap.add_argument('-to', nargs='?', default='')
         ap.add_argument('-style', nargs='?', default='')
-        ap.add_argument('-depth', nargs='?', default=2)
+        ap.add_argument('-depth', type=int, default=2)
         ap.add_argument('-downsize', nargs='?', default=4)
 
     def __init__(self, args: argparse.Namespace) -> None:
@@ -190,7 +190,7 @@ class CategoryGraphBot(SingleSiteBot):
 
     def run(self) -> None:
         """Main function of CategoryGraphBot."""
-        self.scan_level(self.cat, int(self.args.depth))
+        self.scan_level(self.cat, self.args.depth)
         # reduce too big graph
         if self.counter > 1000:
             pywikibot.warning('Removing standalone subcategories '
