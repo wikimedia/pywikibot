@@ -211,8 +211,7 @@ class CategoryRedirectBot(
             if line.startswith('==') and line.endswith('=='):
                 header = line[2:-2].strip()
             if header is not None:
-                log_items.setdefault(header, [])
-                log_items[header].append(line)
+                log_items.setdefault(header, []).append(line)
 
         if len(log_items) < LOG_SIZE:
             return log_text
