@@ -558,8 +558,7 @@ class GlobalUsageMixin:
                         'Site could not be defined for global usage for '
                         '%s: %s.', page, entry)
                     continue
-                gu_page = pywikibot.Page(gu_site, entry['title'])
-                yield gu_page
+                yield pywikibot.Page(gu_site, entry['title'])
 
 
 class WikibaseClientMixin:
