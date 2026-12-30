@@ -1678,7 +1678,7 @@ class Bot(BaseBot):
         # TODO: add warning if site is specified and generator
         # contains pages from a different site.
         self._site = site
-        self._sites = set([self._site] if self._site else [])
+        self._sites = {self._site} if self._site else set()
 
         super().__init__(**kwargs)
 
