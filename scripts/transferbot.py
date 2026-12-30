@@ -118,7 +118,7 @@ def main(*args: str) -> None:
     {target}
     Prefix for transferred pages: {prefix}
     """.format(fromsite=fromsite, tosite=tosite, gen_args=gen_args,
-               prefix=prefix if prefix else '(none)',
+               prefix=prefix or '(none)',
                target='from target site\n' if target else ''))
 
     for page in gen:
