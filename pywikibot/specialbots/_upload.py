@@ -168,7 +168,7 @@ class UploadRobot(BaseBot):
         complete = False
 
         try:
-            dt_gen = (el for el in (15, 30, 45, 60, 120, 180, 240, 300))
+            dt_gen = iter((15, 30, 45, 60, 120, 180, 240, 300))
             while True:
                 file_len = path.stat().st_size
                 if file_len:
