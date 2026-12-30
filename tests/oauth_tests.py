@@ -107,9 +107,9 @@ class TestOauthLoginManager(DefaultSiteTestCase, OAuthSiteTestCase):
         """Test identity."""
         login_manager = self._get_login_manager()
         self.assertIsNotNone(login_manager.access_token)
-        self.assertIsInstance(login_manager.identity, dict)
-        self.assertEqual(login_manager.identity['username'],
-                         self.site.username())
+        identity = login_manager.identity
+        self.assertIsInstance(identity, dict)
+        self.assertEqual(identity['username'], self.site.username())
 
 
 if __name__ == '__main__':
