@@ -47,8 +47,8 @@ class TestWikibaseWriteGeneral(WikibaseTestCase):
         item.editLabels({'en': 'Test123'})
         item.editLabels({'fa': 'Test123'})
         item.get(force=True)
-        self.assertIn('en', item.labels.keys())
-        self.assertIn('fa', item.labels.keys())
+        self.assertIn('en', item.labels)
+        self.assertIn('fa', item.labels)
 
         # This should remove the 'fa' label
         item.editLabels({'en': 'Test123', 'fa': ''})
@@ -56,7 +56,7 @@ class TestWikibaseWriteGeneral(WikibaseTestCase):
         # Check 'fa' label is removed
         item = pywikibot.ItemPage(testsite, 'Q68')
         item.get()
-        self.assertNotIn('fa', item.labels.keys())
+        self.assertNotIn('fa', item.labels)
 
     def test_alias_set(self) -> None:
         """Test setting an English alias."""
@@ -505,8 +505,8 @@ class TestWikibaseRemoveQualifier(WikibaseTestCase):
         item = pywikibot.ItemPage(testsite, 'Q68')
         item.get(force=True)
         claim = item.claims['P115'][0]
-        self.assertNotIn('P580', claim.qualifiers.keys())
-        self.assertIn('P88', claim.qualifiers.keys())
+        self.assertNotIn('P580', claim.qualifiers)
+        self.assertIn('P88', claim.qualifiers)
 
     def test_remove_multiple(self) -> None:
         """Test adding a claim with two qualifiers, then removing both."""
@@ -526,8 +526,8 @@ class TestWikibaseRemoveQualifier(WikibaseTestCase):
         item = pywikibot.ItemPage(testsite, 'Q68')
         item.get(force=True)
         claim = item.claims['P115'][0]
-        self.assertNotIn('P580', claim.qualifiers.keys())
-        self.assertNotIn('P88', claim.qualifiers.keys())
+        self.assertNotIn('P580', claim.qualifiers)
+        self.assertNotIn('P88', claim.qualifiers)
 
 
 class TestWikibaseDataSiteWbsetActions(WikibaseTestCase):
@@ -569,7 +569,7 @@ class TestWikibaseDataSiteWbsetActions(WikibaseTestCase):
         self.testsite.wbsetlabel(self.item, {'language': 'it', 'value': ''})
         # Check 'it' label is removed
         self.item.get(force=True)
-        self.assertNotIn('it', self.item.labels.keys())
+        self.assertNotIn('it', self.item.labels)
 
     def test_wbsetsitelink_set_remove(self) -> None:
         """Test setting a sitelink using id."""
