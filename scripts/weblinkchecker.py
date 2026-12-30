@@ -638,8 +638,7 @@ def RepeatPageGenerator():  # noqa: N802
         for entry in value:
             page_titles.add(entry[0])
     for page_title in sorted(page_titles):
-        page = pywikibot.Page(pywikibot.Site(), page_title)
-        yield page
+        yield pywikibot.Page(pywikibot.Site(), page_title)
 
 
 def main(*args: str) -> None:
