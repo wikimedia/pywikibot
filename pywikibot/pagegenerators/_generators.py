@@ -1489,8 +1489,7 @@ class PetScanPageGenerator(GeneratorWrapper):
         if 'error' in data:
             raise APIError('Petscan', data['error'], **self.opts)
 
-        raw_pages = data['*'][0]['a']['*']
-        yield from raw_pages
+        yield from data['*'][0]['a']['*']
 
     @property
     def generator(self) -> Generator[pywikibot.page.Page]:
