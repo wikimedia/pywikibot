@@ -232,7 +232,7 @@ def main(*args: str) -> None:
     {target}
     Prefix for transferred pages: {rootpage}
     """.format(fromsite=fromsite, tosite=tosite, gen_args=gen_args,
-               rootpage=rootpage if rootpage else '(none)',
+               rootpage=rootpage or '(none)',
                target='from target site\n' if target else ''))
 
     if correspondingnamespace != 'all' and rootpage:
