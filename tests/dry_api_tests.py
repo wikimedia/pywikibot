@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -337,6 +338,7 @@ class DryCaptchaTests(DefaultSiteTestCase):
                     f'(?s)hCaptcha is required for this edit on {self.site}.*'
                     r'check whether .* has the skipcaptcha right'
                 )
+                msg = re.sub(' ', r'\\s+', msg)  # fill changes line brakes
                 with self.assertRaisesRegex(CaptchaError, msg):
                     self.submit(action, result)
                 self.http_request.assert_called_once()
