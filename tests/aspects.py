@@ -1154,7 +1154,7 @@ class TestCase(TestCaseBase, metaclass=MetaTestCaseClass):
         cm.__exit__(None, None, None)
 
         if len(cls.sites) == 1:
-            key = next(iter(cls.sites.keys()))
+            key = next(iter(cls.sites))
             if 'site' in cls.sites[key]:
                 cls.site = cls.sites[key]['site']
 
@@ -1185,7 +1185,7 @@ class TestCase(TestCaseBase, metaclass=MetaTestCaseClass):
                 raise Exception(f'"{cls.__name__}.get_site(name=None)"'
                                 ' called with multiple sites')
 
-            name = next(iter(cls.sites.keys()))
+            name = next(iter(cls.sites))
 
         if name and name not in cls.sites:  # pragma: no cover
             raise Exception(f'"{name}" not declared in {cls.__name__}')
