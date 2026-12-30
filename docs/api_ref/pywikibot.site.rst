@@ -16,6 +16,7 @@
    :synopsis: Objects with site methods independent of the communication interface
 
 .. automodule:: pywikibot.site._basesite
+   :exclude-members: BaseSite
 
    .. autoclass:: BaseSite
       :members:

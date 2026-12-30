@@ -4,6 +4,7 @@
 
 .. automodule:: bot
    :synopsis: User-interface related functions for building bots
+   :exclude-members: BaseBot
    :member-order: bysource
 
    .. admonition:: Imports in :mod:`pywikibot` module
@@ -23,6 +24,7 @@
       - :func:`pywikibot.show_help<bot.show_help>`
 
    .. autoclass:: BaseBot
+      :exclude-members: generator
 
       .. attribute:: generator
          :type: Iterable
