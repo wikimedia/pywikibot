@@ -145,8 +145,7 @@ class MementoClient(OldMementoClient):
                     original_uri, accept_datetime=accept_datetime,
                     response=org_response)
 
-            timegate_uri = native_tg if native_tg \
-                else self.timegate_uri + original_uri
+            timegate_uri = native_tg or self.timegate_uri + original_uri
 
             http_acc_dt = MementoClient.convert_to_http_datetime(
                 accept_datetime)
