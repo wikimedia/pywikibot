@@ -1047,8 +1047,8 @@ class PageArchiver:
             'year': timestamp.year,
             'isoyear': iso_year,
             'isoweek': iso_week,
-            'semester': int(ceil(timestamp.month / 6)),
-            'quarter': int(ceil(timestamp.month / 3)),
+            'semester': ceil(timestamp.month / 6),
+            'quarter': ceil(timestamp.month / 3),
             'month': timestamp.month,
             'week': int(time.strftime('%W', timestamp.timetuple())),
         }
