@@ -53,7 +53,7 @@ class TestNamespaceObject(TestCase):
             self.assertTrue(value)
             for name in value:
                 self.assertIsInstance(name, str)
-            self.assertEqual(ns[ns[key]], ns[key])
+            self.assertEqual(ns[value], value)
 
     def testNamespaceConstructor(self) -> None:
         """Test Namespace constructor."""
