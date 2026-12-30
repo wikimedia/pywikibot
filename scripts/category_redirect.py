@@ -220,7 +220,7 @@ class CategoryRedirectBot(
         # sort by keys and keep the first (LOG_SIZE-1) values
         keep = [text for (key, text) in
                 sorted(log_items.items(), reverse=True)[:LOG_SIZE - 1]]
-        log_text = '\n'.join('\n'.join(line for line in text) for text in keep)
+        log_text = '\n'.join('\n'.join(text) for text in keep)
         # get permalink to older logs
         history = list(self.log_page.revisions(total=LOG_SIZE))
         # get the id of the newest log being archived
