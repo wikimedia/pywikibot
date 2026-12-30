@@ -79,13 +79,9 @@ class OAuthEditTest(OAuthSiteTestCase):
         except EditConflictError as e:  # pragma: no cover
             self.assertEqual(e.page, p)
         else:
-            revision_id = p.latest_revision_id
-            p = pywikibot.Page(self.site, title)
-            t = p.text
-            if revision_id == p.latest_revision_id:
-                self.assertEndsWith(p.text, ts)
-            else:
-                self.assertIn(ts, t)  # pragma: no cover
+            # Another job may have edited the page since our save (T367006).
+            revision = p.get_revision(p.latest_revision_id, content=True)
+            self.assertEndsWith(revision.text, ts)
 
 
 class TestOauthLoginManager(DefaultSiteTestCase, OAuthSiteTestCase):
