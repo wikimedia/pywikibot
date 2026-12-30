@@ -2153,7 +2153,7 @@ class EventStreamsPageGeneratorTestCase(RecentChangesTestCase):
 
         for key in ['type', 'namespace', 'title', 'comment',
                     'timestamp', 'user', 'bot']:
-            self.assertIn(key, rcinfo.keys())
+            self.assertIn(key, rcinfo)
 
 
 class TestUnconnectedPageGenerator(DefaultSiteTestCase):
