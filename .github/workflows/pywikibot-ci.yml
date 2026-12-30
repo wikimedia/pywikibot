@@ -148,7 +148,10 @@ jobs:
           if [ "${{ matrix.site }}" != "wikisource:zh" ]; then
             coverage run -m unittest discover -vv -p "*_tests.py"
           else
-            coverage run -m pytest
+            coverage run -m pytest --ignore=tests/gui_tests.py
+            # Keep Xvfb alive until Tk finishes shutting down (T450291).
+            PYWIKIBOT_TEST_DEFAULT_ONLY=0 xvfb-run -a \
+              coverage run -m pytest --no-xvfb -v tests/gui_tests.py
           fi
       - name: Close WMCS SOCKS tunnel
         if: always()
