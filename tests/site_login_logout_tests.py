@@ -35,7 +35,7 @@ class TestLoginLogout(DefaultSiteTestCase):
         self.assertTrue(site.logged_in())
         self.assertIn(site._loginstatus, (loginstatus.IN_PROGRESS,
                                           loginstatus.AS_USER))
-        self.assertIn('_userinfo', site.__dict__.keys())
+        self.assertIn('_userinfo', site.__dict__)
 
         self.assertIsNone(site.login())
 
@@ -45,14 +45,14 @@ class TestLoginLogout(DefaultSiteTestCase):
             self.assertTrue(site.logged_in())
             self.assertIn(site._loginstatus, (loginstatus.IN_PROGRESS,
                                               loginstatus.AS_USER))
-            self.assertIn('_userinfo', site.__dict__.keys())
+            self.assertIn('_userinfo', site.__dict__)
 
         # Fandom family wikis don't support API action=logout
         elif 'fandom.com' not in site.hostname():
             site.logout()
             self.assertFalse(site.logged_in())
             self.assertEqual(site._loginstatus, loginstatus.NOT_LOGGED_IN)
-            self.assertNotIn('_userinfo', site.__dict__.keys())
+            self.assertNotIn('_userinfo', site.__dict__)
 
             self.assertIsNone(site.user())
 
