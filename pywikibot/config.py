@@ -369,8 +369,8 @@ def get_base_dir(test_directory: str | os.PathLike[str] | None = None,
                 else:
                     raise OSError(
                         f'Windows version {win_version} not supported yet.')
-                base_dir_cand.extend([[home] + sub_dir + ['Pywikibot'],
-                                      [home] + sub_dir + ['pywikibot']])
+                base_dir_cand.extend([[home, *sub_dir, 'Pywikibot'],
+                                      [home, *sub_dir, 'pywikibot']])
             else:
                 base_dir_cand.append([home, '.pywikibot'])
 
