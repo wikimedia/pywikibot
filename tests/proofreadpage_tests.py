@@ -177,7 +177,11 @@ class TestProofreadPageInvalidSite(TestCase):
 
     def test_invalid_site_source(self) -> None:
         """Test ProofreadPage from invalid Site as source."""
-        with self.assertRaises(UnknownExtensionError):
+        with self.assertRaisesRegex(
+            UnknownExtensionError,
+            'Method "_cache_proofreadinfo" is not implemented without the '
+            'extension ProofreadPage',
+        ):
             ProofreadPage(self.site, 'title')
 
 
