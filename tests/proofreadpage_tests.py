@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# (C) Pywikibot team, 2015-2026
+# (C) Pywikibot team, 2015-2027
 #
 # Distributed under the terms of the MIT license.
 #
@@ -642,7 +642,11 @@ class TestIndexPageInvalidSite(BS4TestCase):
 
     def test_invalid_site_source(self) -> None:
         """Test IndexPage from invalid Site as source."""
-        with self.assertRaises(UnknownExtensionError):
+        with self.assertRaisesRegex(
+            UnknownExtensionError,
+            'Method "_cache_proofreadinfo" is not implemented without the '
+            'extension ProofreadPage',
+        ):
             IndexPage(self.site, 'title')
 
 
